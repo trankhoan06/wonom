@@ -150,10 +150,19 @@ html {
     html.has-custom-cursor [contenteditable="true"],
     html.has-custom-cursor [data-footer-href],
     html.has-custom-cursor [data-explore-tab],
+    html.has-custom-cursor [data-explore-popup],
     html.has-custom-cursor .footer_bot_right_txt,
     html.has-custom-cursor .footer_bot_right,
     html.has-custom-cursor .popup_tour_policy_card_item {
         cursor: none !important;
+    }
+
+    html.has-custom-cursor .wonom-lazy-media,
+    html.has-custom-cursor .wonom-lazy-media iframe,
+    html.has-custom-cursor .wonom-facebook-direct-player,
+    html.has-custom-cursor .wonom-fb-direct-slide,
+    html.has-custom-cursor iframe {
+        cursor: auto !important;
     }
 
     html.has-custom-cursor .popup_form_input[type="date"],
@@ -1332,6 +1341,11 @@ h2 {
     z-index: 1;
     inset: 0;
     background: linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.50) 100%);
+}
+
+.home_banner_item.has-no-title .home_banner_overlay,
+.home_banner_item:not(:has(.swiper-slide-txt)) .home_banner_overlay {
+    display: none !important;
 }
 
 .swiper-slide-txt {
@@ -2570,10 +2584,12 @@ h2 {
     width: min(45rem, 52vh);
     opacity: 0.5;
     transition: opacity 0.3s ease;
-    /* max-height: min(75vh, 60rem);
-    height: 100%; */
-    height: auto;
     aspect-ratio: 3/4;
+    height: calc(min(45rem, 52vh) * 4 / 3);
+    max-height: calc(min(45rem, 52vh) * 4 / 3);
+    align-self: center;
+    flex-shrink: 0;
+    contain: layout paint;
 }
 
 .home_explore_list_item.swiper-slide-active {
@@ -2581,6 +2597,7 @@ h2 {
 }
 
 .home_explore_list_button {
+    pointer-events: auto;
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -2610,7 +2627,7 @@ h2 {
 
 .home_explore_list {
     width: 100%;
-    height: 100%;
+    height: auto;
 }
 
 .home_explore_list_wrap {
@@ -2623,11 +2640,14 @@ h2 {
 
 .home_explore_list_button_wrap {
     position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
     width: calc(min(45rem, 52vh) + 8.4rem);
     left: -4.2rem;
     display: flex;
     justify-content: space-between;
-
+    pointer-events: none;
+    z-index: 22;
 }
 
 .home_explore_list_button.swiper-button-disabled {
@@ -2919,6 +2939,7 @@ h2 {
     min-height: 0;
     flex: 1;
     overflow: hidden;
+    background: #000;
 }
 
 .workshop_detail_main_image>img {
@@ -2928,13 +2949,66 @@ h2 {
     object-fit: cover;
 }
 
+.workshop_detail_main_image video.workshop_detail_video_player,
+.workshop_detail_main_image iframe.workshop_detail_video_player {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    object-fit: contain !important;
+    background: #000 !important;
+    z-index: 1 !important;
+    display: block !important;
+}
+
+.workshop_detail_main_image iframe.workshop_detail_video_player.wonom-facebook-direct-player {
+    position: absolute !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 178% !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border: none !important;
+    display: block !important;
+    background: #000 !important;
+}
+
+.workshop_detail_video_player {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    border: none;
+    background: #000;
+    z-index: 2;
+    object-fit: cover;
+}
+
+.workshop_detail_main_image .wonom-fb-external-badge {
+    position: absolute;
+    top: 1.6rem;
+    right: 1.6rem;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    padding: .4rem .8rem;
+    background: #1877f2;
+    color: #fff !important;
+    border-radius: .4rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+}
+
 .workshop_detail_main_image.webgl-transition-ready>img {
     visibility: hidden;
 }
 
 .workshop_detail_arrow {
     position: absolute;
-    z-index: 2;
+    z-index: 10 !important;
     top: calc(50% - 1.9rem);
     width: 3.8rem;
     height: 3.8rem;
@@ -3047,10 +3121,40 @@ h2 {
 }
 
 .workshop_detail_thumb img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+.workshop_detail_thumb.is-video .wonom-thumb-play-icon {
+    position: absolute;
+    top: .6rem;
+    right: .6rem;
+    width: 2.2rem;
+    height: 2.2rem;
+    background: rgba(255, 206, 86, 0.95);
+    border: 1.5px solid #460700;
+    border-radius: 50%;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    box-shadow: 1px 1px 0 #460700;
+}
+
+.workshop_detail_thumb.is-video .wonom-thumb-play-icon::after {
+    content: "";
     display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    width: 0;
+    height: 0;
+    margin-left: 2px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 6px solid #460700;
 }
 
 .workshop_detail_thumbs_scrollbar.swiper-scrollbar-horizontal {
@@ -4825,16 +4929,16 @@ h2 {
     transition: color .3s ease-in-out;
 }
 
-.footer_bot_right:hover .footer_bot_right_txt,
 .footer_bot_right_txt:hover {
     color: #E41F2F;
 }
 
 .footer_bot_right_img {
+    cursor: pointer;
     transition: transform .3s ease;
 }
 
-.footer_bot_right:hover .footer_bot_right_img {
+.footer_bot_right_img:hover {
     transform: scale(1.08);
 }
 
@@ -6184,6 +6288,7 @@ h2 {
     overflow-y: auto;
     -ms-overflow-style: none;
     scrollbar-width: none;
+    padding-right: .3rem;
 }
 
 .popup_tour.policy .popup_tour_sidebar::-webkit-scrollbar {
@@ -6299,10 +6404,38 @@ h2 {
     box-shadow: 2px 2px 0 0 #460700;
     background-color: #FFF6DB;
     position: absolute;
-    z-index: 2;
+    z-index: 5;
     left: 1.2rem;
     bottom: 1.2rem;
     padding: .5rem 1.2rem;
+    pointer-events: none;
+    transition: opacity .2s ease;
+}
+
+.popup_tour_seeall_list_item_img_inner .wonom-lazy-video-thumbnail {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.popup_tour_seeall_list_item_img_inner iframe.wonom-facebook-direct-player,
+.popup_tour_seeall_list_item_img_inner iframe.wonom-lazy-video-player {
+    position: absolute !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 178% !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border: none !important;
+    display: block !important;
+    background: #000 !important;
+}
+
+.popup_tour.restaurant[data-active-popup="3f"] .popup_tour_seeall_list_item_img_block {
+    padding-top: 100% !important;
 }
 
 .popup_tour_seeall_list_item_img {
@@ -6332,7 +6465,8 @@ h2 {
     background: #1d1d1d;
 }
 
-.wonom-lazy-video-player {
+.wonom-lazy-video-player,
+.wonom-facebook-direct-player {
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -6387,8 +6521,55 @@ h2 {
 }
 
 .wonom-lazy-media.is-playing>.wonom-lazy-video-thumbnail,
-.wonom-lazy-media.is-playing>.wonom-lazy-video-play {
+.wonom-lazy-media.is-playing>.wonom-lazy-video-play,
+.wonom-lazy-media.is-playing>.wonom-video-fallback-poster,
+.wonom-lazy-media.is-playing>.wonom-fb-external-badge {
     display: none;
+}
+
+.wonom-fb-external-badge {
+    position: absolute;
+    top: 1.2rem;
+    right: 1.2rem;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .9rem;
+    border-radius: 999px;
+    background: rgba(24, 119, 242, 0.92);
+    color: #fff !important;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform .2s ease, background-color .2s ease;
+}
+
+.wonom-fb-external-badge:hover {
+    background: #1877f2;
+    transform: scale(1.06);
+    color: #fff !important;
+}
+
+.wonom-video-fallback-poster {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #2b2b2b 0%, #151515 100%);
+}
+
+.wonom-video-badge {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    color: #FFCE56;
+    padding: .4rem 1rem;
+    border: 1px solid rgba(255, 206, 86, 0.4);
+    border-radius: 999px;
+    margin-bottom: 5.6rem;
 }
 
 .popup_tour_seeall_list_item:nth-child(odd) .popup_tour_seeall_list_item_img_block {
@@ -7733,7 +7914,7 @@ html.wonom-page-loaded [data-wonom-popup-image][data-wonom-image-ready="true"] {
     height: 100%;
     padding: 0;
     border: 0;
-    background: rgba(70, 7, 0, .48);
+    background: #00000060;
     cursor: pointer;
 }
 
@@ -8369,4 +8550,125 @@ html.wonom-page-loaded [data-wonom-popup-image][data-wonom-image-ready="true"] {
         z-index: 6 !important;
         pointer-events: none !important;
     }
+}
+
+.wonom-fb-play-overlay {
+    pointer-events: none !important;
+    z-index: 4 !important;
+}
+
+.is-playing .wonom-fb-play-overlay,
+.wonom-lazy-media.is-playing .wonom-fb-play-overlay {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity .2s ease, visibility .2s ease;
+}
+
+.wonom-lazy-media,
+.wonom-lazy-media iframe,
+.wonom-facebook-direct-player,
+.wonom-fb-direct-slide {
+    cursor: auto !important;
+}
+
+.home_explore_list_inner {
+    align-items: center;
+}
+
+.home_explore_list_item.wonom-fb-direct-slide {
+    aspect-ratio: 3/4 !important;
+    max-height: calc(min(45rem, 52vh) * 4 / 3) !important;
+    contain: layout paint !important;
+    background: #000;
+}
+
+.home_explore_list_item.wonom-fb-direct-slide iframe.wonom-facebook-direct-player {
+    position: absolute;
+    left: 0;
+    width: 100% !important;
+    height: 134% !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border: none !important;
+    display: block !important;
+    background: #000;
+}
+
+.wonom-fb-external-badge {
+    position: absolute !important;
+    top: 1.2rem !important;
+    right: 1.2rem !important;
+    z-index: 10 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: .4rem .8rem !important;
+    background: #1877f2 !important;
+    color: #fff !important;
+    border-radius: .4rem !important;
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .3) !important;
+    line-height: 1 !important;
+    pointer-events: auto !important;
+}
+
+.wonom-fb-external-badge:hover {
+    background: #1464cc !important;
+    color: #fff !important;
+}
+
+.home_space_right_card_item {
+    cursor: pointer;
+    position: relative;
+}
+
+.home_space_right_card_item_img {
+    position: relative !important;
+    background: #000;
+}
+
+.home_space_right_card_item_img video.home_space_video_preview {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    pointer-events: none !important;
+}
+
+.home_space_right_card_item_img iframe.home_space_video_preview {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    pointer-events: none !important;
+    display: block !important;
+    background: #000;
+}
+
+.home_space_right_card_item_img iframe.home_space_video_preview.wonom-facebook-direct-player {
+    position: absolute !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 134% !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border: none !important;
+    pointer-events: none !important;
+    display: block !important;
+    background: #000;
+}
+
+.home_space_card_overlay {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 5 !important;
+    cursor: pointer !important;
+    background: transparent !important;
+}
+
+.home_space_right_card_item .wonom-library-play-badge {
+    display: none !important;
 }

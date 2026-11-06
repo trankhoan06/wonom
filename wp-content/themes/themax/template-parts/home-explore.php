@@ -275,10 +275,19 @@ foreach ($explore_defaults as $floor => $defaults) {
                 $card->setAttribute('data-workshop-category', implode(' ', $category_slugs));
                 $detail_images = array();
                 if (!empty($workshop['detail_images']) && is_array($workshop['detail_images'])) {
-                    foreach ($workshop['detail_images'] as $detail_image) {
-                        $detail_image_url = $explore_image_url($detail_image);
-                        if ($detail_image_url) {
-                            $detail_images[] = $detail_image_url;
+                    foreach ($workshop['detail_images'] as $detail_item) {
+                        if (is_array($detail_item) && isset($detail_item['src'])) {
+                            $detail_images[] = $detail_item;
+                        } else {
+                            $detail_image_url = $explore_image_url($detail_item);
+                            if ($detail_image_url) {
+                                $detail_images[] = array(
+                                    'type' => 'image',
+                                    'src' => $detail_image_url,
+                                    'thumbnail' => $detail_image_url,
+                                    'alt' => $workshop_title ?: 'Workshop Wonom',
+                                );
+                            }
                         }
                     }
                 }
@@ -313,7 +322,7 @@ foreach ($explore_defaults as $floor => $defaults) {
             }
         }
 
-        if ($uses_popup_gallery_for_slider && $gallery_wrap) {
+        if ($uses_popup_gallery_for_slider && $gallery_wrap && !empty($slider_media)) {
             while ($gallery_wrap->firstChild) {
                 $gallery_wrap->removeChild($gallery_wrap->firstChild);
             }
@@ -322,25 +331,54 @@ foreach ($explore_defaults as $floor => $defaults) {
                 $media_type = isset($media['type']) ? sanitize_key($media['type']) : 'image';
                 $media_url = isset($media['src']) ? esc_url_raw($media['src']) : '';
                 $thumbnail_url = isset($media['thumbnail']) ? esc_url_raw($media['thumbnail']) : '';
+                $media_alt = $nav_title . ' · Wonom · ' . ($gallery_index + 1);
+
                 if (!$media_url) {
                     continue;
                 }
 
-                $slide = $explore_dom->createElement('div');
-                $slide->setAttribute('class', 'home_explore_list_item swiper-slide img_abs wonom-lazy-media');
-                $media_alt = $nav_title . ' · Wonom · ' . ($gallery_index + 1);
+                $is_video = in_array($media_type, array('video', 'youtube', 'facebook'), true);
 
-                if ('image' === $media_type) {
-                    $image = $explore_dom->createElement('img');
-                    $image->setAttribute('src', $media_url);
-                    $image->setAttribute('alt', $media_alt);
-                    $image->setAttribute('loading', 'lazy');
-                    $slide->appendChild($image);
-                } else {
-                    if ($thumbnail_url) {
+                $slide_class = 'home_explore_list_item swiper-slide img_abs';
+                if ('facebook' === $media_type) {
+                    $slide_class .= ' wonom-fb-direct-slide';
+                } elseif ($is_video) {
+                    $slide_class .= ' wonom-lazy-media';
+                }
+
+                $slide = $explore_dom->createElement('div');
+                $slide->setAttribute('class', $slide_class);
+
+                if ('facebook' === $media_type) {
+                    $iframe = $explore_dom->createElement('iframe');
+                    $iframe->setAttribute('class', 'wonom-facebook-direct-player');
+                    $iframe->setAttribute('src', $media_url);
+                    $iframe->setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share');
+                    $iframe->setAttribute('allowfullscreen', 'true');
+                    $iframe->setAttribute('scrolling', 'no');
+                    $iframe->setAttribute('frameborder', '0');
+                    $iframe->setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;border:none;overflow:hidden;background:#000;');
+                    $slide->appendChild($iframe);
+
+                    $orig_url = isset($media['originalUrl']) ? esc_url_raw($media['originalUrl']) : $media_url;
+                    if ($orig_url) {
+                        $badge = $explore_dom->createElement('a');
+                        $badge->setAttribute('class', 'wonom-fb-external-badge');
+                        $badge->setAttribute('href', $orig_url);
+                        $badge->setAttribute('target', '_blank');
+                        $badge->setAttribute('rel', 'noopener noreferrer');
+                        $badge->setAttribute('title', 'Mở xem trên Facebook');
+                        $badge_span = $explore_dom->createElement('span');
+                        $badge_span->nodeValue = 'FB ↗';
+                        $badge->appendChild($badge_span);
+                        $slide->appendChild($badge);
+                    }
+                } elseif ($is_video) {
+                    $poster_url = $thumbnail_url ?: $media_url;
+                    if ($poster_url) {
                         $thumbnail = $explore_dom->createElement('img');
                         $thumbnail->setAttribute('class', 'wonom-lazy-video-thumbnail');
-                        $thumbnail->setAttribute('src', $thumbnail_url);
+                        $thumbnail->setAttribute('src', $poster_url);
                         $thumbnail->setAttribute('alt', $media_alt);
                         $thumbnail->setAttribute('loading', 'lazy');
                         $slide->appendChild($thumbnail);
@@ -356,7 +394,14 @@ foreach ($explore_defaults as $floor => $defaults) {
                     $play_icon->setAttribute('aria-hidden', 'true');
                     $play_button->appendChild($play_icon);
                     $slide->appendChild($play_button);
+                } else {
+                    $image = $explore_dom->createElement('img');
+                    $image->setAttribute('src', $media_url);
+                    $image->setAttribute('alt', $media_alt);
+                    $image->setAttribute('loading', 'lazy');
+                    $slide->appendChild($image);
                 }
+
                 $gallery_wrap->appendChild($slide);
             }
         } elseif ($gallery_wrap) {

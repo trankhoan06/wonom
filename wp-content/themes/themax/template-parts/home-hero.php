@@ -96,9 +96,9 @@ $GLOBALS['wonom_home_lcp_mobile_image'] = isset($slides[0]['mobile_image_url']) 
     <div class="home_banner_inner swiper mySwiper">
         <div class="swiper-wrapper home_banner_wrap">
             <?php foreach ($slides as $slide) : ?>
-                <div class="swiper-slide home_banner_item">
-                    <div class="home_banner_overlay"></div>
+                <div class="swiper-slide home_banner_item<?php echo empty($slide['title']) ? ' has-no-title' : ''; ?>">
                     <?php if (!empty($slide['title'])) : ?>
+                        <div class="home_banner_overlay"></div>
                         <div class="swiper-slide-txt heading txt_uppercase txt_center absolute h1 cl_white h4_mb">
                             <?php echo nl2br(esc_html($slide['title'])); ?>
                         </div>

@@ -12,7 +12,6 @@ $homepage_parts = array(
     array('template-parts/home', 'introduce'),
     array('template-parts/home', 'experience'),
     array('template-parts/home', 'explore'),
-    array('template-parts/home', 'tour'),
     array('template-parts/home', 'event'),
     array('template-parts/home', 'library'),
     array('template-parts/home', 'footer'),
@@ -46,7 +45,7 @@ $homepage_cacheable = !is_user_logged_in()
     && !is_customize_preview()
     && empty($_GET['preview']);
 $homepage_cache_generation = (string) get_option('wonom_home_cache_generation', '1');
-$homepage_cache_schema = 'hero-mobile-images-v4';
+$homepage_cache_schema = 'hero-mobile-images-v7';
 $homepage_cache_key = 'wonom_home_markup_' . md5(
     wonom_home_current_language() . '|' . get_locale() . '|' . $homepage_cache_schema . '|' . $homepage_cache_version . '|' . $homepage_cache_generation
 );

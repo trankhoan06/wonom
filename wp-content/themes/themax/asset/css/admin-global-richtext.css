@@ -37,3 +37,468 @@
     display: flex;
     flex-wrap: wrap;
 }
+
+/* ==========================================================
+   TypeRocket Custom UI: Popup Explore Repeaters Compact & Grid
+   ========================================================== */
+
+/* 1. Menu Pages Repeater - Grid layout */
+.wonom-repeater-menu-grid,
+[data-wonom-floor-content-panel="popup"] .control-section:has([data-id*="popup_menu_pages"]) {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px !important;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.wonom-repeater-menu-grid > .control-label,
+[data-wonom-floor-content-panel="popup"] .control-section:has([data-id*="popup_menu_pages"]) > .control-label {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin-bottom: 8px !important;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.wonom-repeater-menu-grid .controls,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) > .controls {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 8px 12px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 6px !important;
+    margin-bottom: 14px !important;
+}
+
+.wonom-repeater-menu-grid .controls .button,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) > .controls .button {
+    height: 30px !important;
+    line-height: 28px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    border-radius: 4px !important;
+}
+
+.wonom-repeater-menu-grid .controls .add,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) > .controls .add {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+.wonom-repeater-menu-grid .controls .add:hover,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) > .controls .add:hover {
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+}
+
+/* Grid container for menu pages */
+.wonom-repeater-menu-grid .tr-repeater-fields,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .tr-repeater-fields {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important;
+    gap: 14px !important;
+    align-items: start !important;
+}
+
+/* Mỗi thẻ item (card) */
+.wonom-repeater-menu-grid .tr-repeater-group,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .tr-repeater-group {
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
+}
+
+.wonom-repeater-menu-grid .tr-repeater-group:hover,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .tr-repeater-group:hover {
+    border-color: #94a3b8 !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Thanh header card chứa nút di chuyển & xóa */
+.wonom-repeater-menu-grid .repeater-controls,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-controls {
+    position: relative !important;
+    top: 0 !important;
+    bottom: auto !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 30px !important;
+    border-right: none !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 8px !important;
+    box-sizing: border-box !important;
+    cursor: grab !important;
+}
+
+.wonom-repeater-menu-grid .repeater-controls:active,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-controls:active {
+    cursor: grabbing !important;
+}
+
+.wonom-repeater-menu-grid .repeater-controls .collapse,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-controls .collapse {
+    display: none !important;
+}
+
+.wonom-repeater-menu-grid .repeater-controls [class*=tr-control-icon],
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-controls [class*=tr-control-icon] {
+    position: static !important;
+    padding: 0 !important;
+    width: 22px !important;
+    height: 22px !important;
+    line-height: 22px !important;
+    font-size: 15px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 4px !important;
+    color: #64748b !important;
+    text-shadow: none !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+.wonom-repeater-menu-grid .repeater-controls .tr-control-icon-move:hover,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-controls .tr-control-icon-move:hover {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+.wonom-repeater-menu-grid .repeater-controls .tr-control-icon-remove:hover,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-controls .tr-control-icon-remove:hover {
+    background: #fee2e2 !important;
+    color: #ef4444 !important;
+}
+
+/* Phần inputs bên trong card */
+.wonom-repeater-menu-grid .repeater-inputs,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs {
+    padding: 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .control-label,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .control-label {
+    display: none !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .control-section,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .control-section {
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Nhóm nút Insert Image / Clear */
+.wonom-repeater-menu-grid .repeater-inputs .button-group,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .button-group {
+    display: flex !important;
+    gap: 4px !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-button,
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-clear,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-button,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-clear {
+    flex: 1 1 50% !important;
+    min-height: 26px !important;
+    height: 26px !important;
+    line-height: 24px !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    border-radius: 4px !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-button,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-button {
+    background: #0284c7 !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+    font-weight: 500 !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-button:hover,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-button:hover {
+    background: #0369a1 !important;
+    border-color: #0369a1 !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-clear,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-clear {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #64748b !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-clear:hover,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-clear:hover {
+    background: #f8fafc !important;
+    color: #ef4444 !important;
+    border-color: #fca5a5 !important;
+}
+
+/* Khung preview ảnh */
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-placeholder,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-placeholder {
+    width: 100% !important;
+    height: 160px !important;
+    border: 1px dashed #cbd5e1 !important;
+    border-radius: 6px !important;
+    background: #f8fafc !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    position: relative !important;
+    box-sizing: border-box !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-placeholder:empty::before,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-placeholder:empty::before {
+    content: "Chưa chọn ảnh" !important;
+    font-size: 11px !important;
+    color: #94a3b8 !important;
+    font-style: italic !important;
+}
+
+.wonom-repeater-menu-grid .repeater-inputs .image-picker-placeholder img,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .repeater-inputs .image-picker-placeholder img {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    display: block !important;
+    background: #f1f5f9 !important;
+    border-radius: 4px !important;
+}
+
+/* Placeholder khi kéo thả */
+.wonom-repeater-menu-grid .tr-repeater-fields > .tr-sortable-placeholder,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_menu_pages"]) .tr-repeater-fields > .tr-sortable-placeholder {
+    display: block !important;
+    min-height: 230px !important;
+    height: 230px !important;
+    border: 2px dashed #0284c7 !important;
+    background: rgba(2, 132, 199, 0.05) !important;
+    border-radius: 8px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 2. Thư viện ảnh popup (popup_gallery) & Thư viện ảnh trang chủ (home_library_images) - Compact layout */
+.wonom-repeater-gallery-compact,
+.control-section:has([data-id*="home_library_images"]),
+[data-wonom-floor-content-panel="popup"] .control-section:has([data-id*="popup_gallery"]) {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px !important;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.wonom-repeater-gallery-compact > .control-label,
+.control-section:has([data-id*="home_library_images"]) > .control-label,
+[data-wonom-floor-content-panel="popup"] .control-section:has([data-id*="popup_gallery"]) > .control-label {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin-bottom: 8px !important;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.wonom-repeater-gallery-compact .controls,
+.tr-repeater:has([data-id*="home_library_images"]) .controls {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+}
+
+.wonom-repeater-gallery-compact .controls .button,
+.tr-repeater:has([data-id*="home_library_images"]) .controls .button {
+    height: 30px !important;
+    line-height: 28px !important;
+    font-size: 12px !important;
+    padding: 0 10px !important;
+    border-radius: 4px !important;
+}
+
+.wonom-repeater-gallery-compact .controls .add,
+.tr-repeater:has([data-id*="home_library_images"]) .controls .add {
+    background: #2271b1 !important;
+    color: #ffffff !important;
+    border-color: #2271b1 !important;
+    font-weight: 600 !important;
+}
+
+.wonom-repeater-gallery-compact .controls .add:hover,
+.tr-repeater:has([data-id*="home_library_images"]) .controls .add:hover {
+    background: #135e96 !important;
+    border-color: #135e96 !important;
+    color: #ffffff !important;
+}
+
+.wonom-repeater-gallery-compact .tr-repeater-group,
+.tr-repeater:has([data-id*="home_library_images"]) .tr-repeater-group,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .tr-repeater-group {
+    border-radius: 8px !important;
+    border-color: #cbd5e1 !important;
+    margin-bottom: 12px !important;
+    background: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-controls,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-controls,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-controls {
+    width: 34px !important;
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs {
+    padding: 10px 14px 10px 44px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 14px !important;
+    align-items: flex-start !important;
+}
+
+/* Ẩn tiêu đề h1 static nếu có */
+.wonom-repeater-gallery-compact .repeater-inputs > h1,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > h1 {
+    display: none !important;
+}
+
+/* Cột hình ảnh bên trái của gallery item */
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > .typerocket-elements-fields-image,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs > .typerocket-elements-fields-image {
+    flex: 0 0 130px !important;
+    max-width: 130px !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder {
+    width: 100% !important;
+    height: 100px !important;
+    border: 1px dashed #cbd5e1 !important;
+    border-radius: 4px !important;
+    background: #f8fafc !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    margin-top: 6px !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder img,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder img,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .button-group,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > .typerocket-elements-fields-image .button-group,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs > .typerocket-elements-fields-image .button-group {
+    display: flex !important;
+    gap: 4px !important;
+    width: 100% !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .button-group .button,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > .typerocket-elements-fields-image .button-group .button,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs > .typerocket-elements-fields-image .button-group .button {
+    flex: 1 !important;
+    min-height: 24px !important;
+    height: 24px !important;
+    line-height: 22px !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    text-align: center !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .tr-form-field-help,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > .typerocket-elements-fields-image .tr-form-field-help,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs > .typerocket-elements-fields-image .tr-form-field-help {
+    display: none !important;
+}
+
+/* Các trường còn lại của gallery item xếp gọn bên phải */
+.wonom-repeater-gallery-compact .repeater-inputs > .control-section:not(.typerocket-elements-fields-image),
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs > .control-section:not(.typerocket-elements-fields-image),
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs > .control-section:not(.typerocket-elements-fields-image) {
+    flex: 1 1 300px !important;
+    min-width: 200px !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs input[type="text"],
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs input[type="text"],
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs input[type="text"] {
+    height: 32px !important;
+    font-size: 13px !important;
+    border-radius: 4px !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs .control-label,
+.tr-repeater:has([data-id*="home_library_images"]) .repeater-inputs .control-label,
+[data-wonom-floor-content-panel="popup"] .tr-repeater:has([data-id*="popup_gallery"]) .repeater-inputs .control-label {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+    padding-bottom: 4px !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs .file-picker-button,
+.wonom-repeater-gallery-compact .repeater-inputs .file-picker-clear {
+    height: 30px !important;
+    line-height: 28px !important;
+    font-size: 11px !important;
+    padding: 0 8px !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs .tr-form-field-help {
+    margin: 4px 0 0 !important;
+    font-size: 11px !important;
+    color: #64748b !important;
+    line-height: 1.35 !important;
+}
+

@@ -55,3 +55,175 @@
         font-size: 14px;
     }
 }
+
+/* Compact layout for Workshop Detail Media repeater */
+.wonom-repeater-gallery-compact,
+.control-section:has([data-id*="workshop_detail_media"]),
+.tr-repeater:has([data-id*="workshop_detail_media"]) {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px !important;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.wonom-repeater-gallery-compact > .control-label,
+.control-section:has([data-id*="workshop_detail_media"]) > .control-label {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin-bottom: 8px !important;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.wonom-repeater-gallery-compact .controls,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .controls {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+}
+
+.wonom-repeater-gallery-compact .controls .button,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .controls .button {
+    height: 30px !important;
+    line-height: 28px !important;
+    font-size: 12px !important;
+    padding: 0 10px !important;
+    border-radius: 4px !important;
+}
+
+.wonom-repeater-gallery-compact .controls .add,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .controls .add {
+    background: #2271b1 !important;
+    color: #ffffff !important;
+    border-color: #2271b1 !important;
+    font-weight: 600 !important;
+}
+
+.wonom-repeater-gallery-compact .controls .add:hover,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .controls .add:hover {
+    background: #135e96 !important;
+    border-color: #135e96 !important;
+    color: #ffffff !important;
+}
+
+.wonom-repeater-gallery-compact .tr-repeater-group,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .tr-repeater-group {
+    border-radius: 8px !important;
+    border-color: #cbd5e1 !important;
+    margin-bottom: 12px !important;
+    background: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-controls,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-controls {
+    width: 34px !important;
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs {
+    padding: 10px 14px 10px 44px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 14px !important;
+    align-items: flex-start !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > h1,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > h1 {
+    display: none !important;
+}
+
+/* Cột hình ảnh bên trái: thumbnail 130px */
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > .typerocket-elements-fields-image {
+    flex: 0 0 130px !important;
+    max-width: 130px !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder {
+    width: 100% !important;
+    height: 100px !important;
+    border: 1px dashed #cbd5e1 !important;
+    border-radius: 4px !important;
+    background: #f8fafc !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    margin-top: 6px !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder img,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > .typerocket-elements-fields-image .image-picker-placeholder img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .button-group,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > .typerocket-elements-fields-image .button-group {
+    display: flex !important;
+    gap: 4px !important;
+    width: 100% !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .button-group .button,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > .typerocket-elements-fields-image .button-group .button {
+    flex: 1 !important;
+    min-height: 24px !important;
+    height: 24px !important;
+    line-height: 22px !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    text-align: center !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs > .typerocket-elements-fields-image .tr-form-field-help,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > .typerocket-elements-fields-image .tr-form-field-help {
+    display: none !important;
+}
+
+/* Cột Link YouTube / Facebook bên phải: xếp cùng hàng với thumbnail */
+.wonom-repeater-gallery-compact .repeater-inputs > .control-section:not(.typerocket-elements-fields-image),
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs > .control-section:not(.typerocket-elements-fields-image) {
+    flex: 1 1 300px !important;
+    min-width: 200px !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs input[type="text"],
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs input[type="text"] {
+    height: 34px !important;
+    font-size: 13px !important;
+    border-radius: 4px !important;
+    width: 100% !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs .control-label,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs .control-label {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+    padding-bottom: 4px !important;
+}
+
+.wonom-repeater-gallery-compact .repeater-inputs .tr-form-field-help,
+.tr-repeater:has([data-id*="workshop_detail_media"]) .repeater-inputs .tr-form-field-help {
+    margin: 4px 0 0 !important;
+    font-size: 11px !important;
+    color: #64748b !important;
+    line-height: 1.35 !important;
+}
+

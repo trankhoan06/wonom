@@ -142,7 +142,9 @@ add_filter('option_wonom_home_options', 'wonom_filter_homepage_options_by_langua
 
 function wonom_enqueue_global_richtext_admin_assets()
 {
-    if (!isset($_GET['page']) || 'wonom-homepage-settings' !== sanitize_key(wp_unslash($_GET['page']))) {
+    $is_homepage_settings = isset($_GET['page']) && 'wonom-homepage-settings' === sanitize_key(wp_unslash($_GET['page']));
+
+    if (!$is_homepage_settings) {
         return;
     }
 
@@ -317,7 +319,9 @@ function wonom_get_home_explore_popup_data()
         4 => array('title' => '4F · STRESS ROOM', 'menu_label' => 'BẢNG GIÁ', 'menu' => array('menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp'), 'gallery' => array('img_popup.webp', 'store.jpg', 'store.jpg', 'img_popup.webp', 'store.jpg', 'store.jpg', 'img_popup.webp', 'store.jpg', 'store.jpg', 'img_popup.webp', 'store.jpg', 'store.jpg')),
         5 => array('title' => '5F · ROOFTOP DISCO', 'menu_label' => 'MENU', 'menu' => array('menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp', 'menu1.webp', 'menu2.webp'), 'gallery' => array('home-hero2.webp', 'home-hero3.webp', 'store.jpg', 'home-hero2.webp', 'home-hero3.webp', 'store.jpg', 'home-hero2.webp', 'home-hero3.webp', 'store.jpg', 'home-hero2.webp', 'home-hero3.webp', 'store.jpg')),
     );
-    $resolve_image = static function ($image) {
+if (!function_exists('wonom_resolve_image_attachment')) {
+    function wonom_resolve_image_attachment($image)
+    {
         if (is_numeric($image)) {
             return wp_get_attachment_image_url((int) $image, 'full') ?: '';
         }
@@ -327,8 +331,12 @@ function wonom_get_home_explore_popup_data()
             return $url ?: (isset($image['url']) ? esc_url_raw($image['url']) : '');
         }
         return is_string($image) ? esc_url_raw($image) : '';
-    };
-    $resolve_file = static function ($file) {
+    }
+}
+
+if (!function_exists('wonom_resolve_file_attachment')) {
+    function wonom_resolve_file_attachment($file)
+    {
         if (is_numeric($file)) {
             return wp_get_attachment_url((int) $file) ?: '';
         }
@@ -338,34 +346,97 @@ function wonom_get_home_explore_popup_data()
             return $url ?: (isset($file['url']) ? esc_url_raw($file['url']) : '');
         }
         return is_string($file) ? esc_url_raw($file) : '';
-    };
-    $resolve_youtube_embed = static function ($url) {
-        $url = esc_url_raw($url);
+    }
+}
+
+if (!function_exists('wonom_resolve_external_video_embed')) {
+    function wonom_resolve_external_video_embed($url)
+    {
+        $url = trim((string) $url);
         if (!$url) {
-            return '';
+            return null;
+        }
+
+        // Giải mã HTML entities và loại bỏ escape backslashes
+        $url = stripslashes(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        // Tự động bóc tách src nếu người dùng dán nguyên thẻ iframe
+        if (preg_match('/<iframe[^>]+src=["\']([^"\']+)["\']/i', $url, $iframe_matches)) {
+            $url = trim(html_entity_decode($iframe_matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         }
 
         $parts = wp_parse_url($url);
         $host = isset($parts['host']) ? strtolower(preg_replace('/^www\./', '', $parts['host'])) : '';
         $path = isset($parts['path']) ? trim($parts['path'], '/') : '';
-        $video_id = '';
 
-        if ('youtu.be' === $host) {
-            $video_id = strtok($path, '/');
-        } elseif (in_array($host, array('youtube.com', 'm.youtube.com', 'music.youtube.com'), true)) {
-            if (!empty($parts['query'])) {
-                parse_str($parts['query'], $query);
-                $video_id = isset($query['v']) ? $query['v'] : '';
+        // 1. Xử lý video YouTube
+        $youtube_hosts = array('youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'youtube-nocookie.com');
+        if (in_array($host, $youtube_hosts, true)) {
+            $video_id = '';
+            if ('youtu.be' === $host) {
+                $video_id = strtok($path, '/');
+            } else {
+                if (!empty($parts['query'])) {
+                    parse_str($parts['query'], $query);
+                    $video_id = isset($query['v']) ? $query['v'] : '';
+                }
+                if (!$video_id && preg_match('#^(?:embed|shorts|live)/([^/]+)#', $path, $matches)) {
+                    $video_id = $matches[1];
+                }
             }
-            if (!$video_id && preg_match('#^(?:embed|shorts|live)/([^/]+)#', $path, $matches)) {
-                $video_id = $matches[1];
+
+            if (preg_match('/^[A-Za-z0-9_-]{11}$/', (string) $video_id)) {
+                return array(
+                    'type' => 'youtube',
+                    'url'  => 'https://www.youtube-nocookie.com/embed/' . rawurlencode($video_id),
+                    'original_url' => 'https://www.youtube.com/watch?v=' . rawurlencode($video_id),
+                );
             }
         }
 
-        return preg_match('/^[A-Za-z0-9_-]{11}$/', (string) $video_id)
-            ? 'https://www.youtube-nocookie.com/embed/' . rawurlencode($video_id)
-            : '';
-    };
+        // 2. Xử lý video / link nhúng Facebook
+        $facebook_hosts = array('facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.watch');
+        if (in_array($host, $facebook_hosts, true) || false !== strpos($url, 'facebook.com') || false !== strpos($url, 'fb.watch')) {
+            $embed_url = esc_url_raw($url);
+            $orig_url = $embed_url;
+
+            // Link nhúng plugin Facebook (như plugins/video.php)
+            if (false !== strpos($path, 'plugins/video.php') || false !== strpos($path, 'plugins/post.php') || false !== strpos($url, 'plugins/video.php')) {
+                // Trích xuất link video gốc từ tham số href nếu có
+                if (!empty($parts['query'])) {
+                    parse_str($parts['query'], $fb_query);
+                    if (!empty($fb_query['href'])) {
+                        $orig_url = esc_url_raw($fb_query['href']);
+                    }
+                }
+                if (false === strpos($embed_url, 'show_text=')) {
+                    $embed_url .= (false !== strpos($embed_url, '?') ? '&' : '?') . 'show_text=0';
+                }
+                return array(
+                    'type' => 'facebook',
+                    'url'  => $embed_url,
+                    'original_url' => $orig_url,
+                );
+            }
+
+            // Link video Facebook thông thường (watch, reel, videos, fb.watch,...)
+            $clean_url = esc_url_raw($url);
+            if ($clean_url) {
+                return array(
+                    'type' => 'facebook',
+                    'url'  => 'https://www.facebook.com/plugins/video.php?href=' . rawurlencode($clean_url) . '&show_text=0&width=267&height=476',
+                    'original_url' => $clean_url,
+                );
+            }
+        }
+
+        return null;
+    }
+}
+
+    $resolve_image = 'wonom_resolve_image_attachment';
+    $resolve_file = 'wonom_resolve_file_attachment';
+    $resolve_external_video_embed = 'wonom_resolve_external_video_embed';
     $popup_data = array();
 
     foreach ($popup_defaults as $floor => $defaults) {
@@ -396,37 +467,104 @@ function wonom_get_home_explore_popup_data()
 
         if (3 === $floor && function_exists('wonom_get_workshop_products')) {
             $workshop_category_labels = array();
-            foreach (wonom_get_home_workshop_categories() as $workshop_category) {
-                $workshop_category_labels[$workshop_category['slug']] = $workshop_category['label'];
+            $all_cats = array_merge(
+                function_exists('wonom_get_used_workshop_categories') ? wonom_get_used_workshop_categories() : array(),
+                function_exists('wonom_get_home_workshop_categories') ? wonom_get_home_workshop_categories() : array()
+            );
+            foreach ($all_cats as $workshop_category) {
+                if (!empty($workshop_category['slug']) && !empty($workshop_category['label']) && !isset($workshop_category_labels[$workshop_category['slug']])) {
+                    $workshop_category_labels[$workshop_category['slug']] = $workshop_category['label'];
+                }
             }
+
             foreach (wonom_get_workshop_products() as $workshop_product) {
                 $category_slugs = !empty($workshop_product['categories']) && is_array($workshop_product['categories'])
                     ? array_values(array_filter(array_map('sanitize_key', $workshop_product['categories'])))
                     : array(!empty($workshop_product['category']) ? sanitize_key($workshop_product['category']) : 'all');
-                $primary_category = $category_slugs ? $category_slugs[0] : 'all';
+                if (!$category_slugs) {
+                    $category_slugs = array('all');
+                }
+                $primary_category = $category_slugs[0];
                 $tag = isset($workshop_category_labels[$primary_category])
                     ? '#' . ltrim($workshop_category_labels[$primary_category], '#')
-                    : '';
+                    : (!empty($workshop_product['tag']) ? sanitize_text_field($workshop_product['tag']) : ('#' . $primary_category));
                 $product_title = isset($workshop_product['title']) ? sanitize_text_field($workshop_product['title']) : 'Workshop';
-                $gallery_images[] = array(
-                    'type' => 'image',
-                    'src' => $resolve_image(isset($workshop_product['image']) ? $workshop_product['image'] : '') ?: $asset_url . 'store.jpg',
-                    'thumbnail' => '',
-                    'showInSlider' => false,
-                    'alt' => $product_title . ' · Wonom',
-                    'tag' => $tag,
-                    'category' => implode(' ', $category_slugs),
-                );
+
+                $detail_media = !empty($workshop_product['detail_images']) && is_array($workshop_product['detail_images'])
+                    ? $workshop_product['detail_images']
+                    : array();
+
+                if (!empty($detail_media)) {
+                    foreach ($detail_media as $detail_item) {
+                        if (is_array($detail_item) && !empty($detail_item['src'])) {
+                            $item_src = $detail_item['src'];
+                            $item_type = !empty($detail_item['type']) ? $detail_item['type'] : 'image';
+                            $item_orig = !empty($detail_item['originalUrl']) ? $detail_item['originalUrl'] : $item_src;
+                            $item_thumb = !empty($detail_item['thumbnail']) ? $detail_item['thumbnail'] : $item_src;
+                            $item_alt = !empty($detail_item['alt']) ? sanitize_text_field($detail_item['alt']) : $product_title;
+                        } else {
+                            $raw_img = is_array($detail_item) && isset($detail_item['image']) ? $detail_item['image'] : $detail_item;
+                            $item_src = $resolve_image($raw_img);
+                            if (!$item_src) {
+                                continue;
+                            }
+                            $item_type = 'image';
+                            $item_orig = $item_src;
+                            $item_thumb = $item_src;
+                            $item_alt = $product_title;
+                        }
+
+                        $gallery_images[] = array(
+                            'type' => $item_type,
+                            'src' => $item_src,
+                            'originalUrl' => $item_orig,
+                            'thumbnail' => $item_thumb,
+                            'showInSlider' => false,
+                            'alt' => $item_alt . ' · Wonom',
+                            'tag' => $tag,
+                            'category' => implode(' ', $category_slugs),
+                        );
+                    }
+                } else {
+                    $card_img = $resolve_image(isset($workshop_product['image']) ? $workshop_product['image'] : '');
+                    if ($card_img) {
+                        $gallery_images[] = array(
+                            'type' => 'image',
+                            'src' => $card_img,
+                            'originalUrl' => $card_img,
+                            'thumbnail' => $card_img,
+                            'showInSlider' => false,
+                            'alt' => $product_title . ' · Wonom',
+                            'tag' => $tag,
+                            'category' => implode(' ', $category_slugs),
+                        );
+                    }
+                }
             }
         } elseif (is_array($gallery_rows)) {
             foreach ($gallery_rows as $row) {
-                $image_url = $resolve_image(isset($row['image']) ? $row['image'] : '');
-                $video_url = $resolve_file(isset($row['video']) ? $row['video'] : '');
-                $youtube_url = $resolve_youtube_embed(isset($row['youtube_url']) ? $row['youtube_url'] : '');
+                $raw_external = isset($row['youtube_url']) ? $row['youtube_url'] : '';
+                if (!$raw_external && isset($row['video']) && is_string($row['video']) && (false !== strpos($row['video'], 'facebook.com') || false !== strpos($row['video'], 'youtube.com') || false !== strpos($row['video'], 'youtu.be'))) {
+                    $raw_external = $row['video'];
+                }
+                if (!$raw_external && isset($row['image']) && is_string($row['image']) && (false !== strpos($row['image'], 'facebook.com') || false !== strpos($row['image'], 'youtube.com') || false !== strpos($row['image'], 'youtu.be'))) {
+                    $raw_external = $row['image'];
+                }
 
-                if ($youtube_url) {
-                    $media_type = 'youtube';
-                    $url = $youtube_url;
+                $image_url = $resolve_image(isset($row['image']) ? $row['image'] : '');
+                // Nếu image_url vô tình chứa link video external thì không dùng làm ảnh tĩnh
+                if ($image_url && (false !== strpos($image_url, 'facebook.com') || false !== strpos($image_url, 'youtube.com') || false !== strpos($image_url, 'youtu.be'))) {
+                    $image_url = '';
+                }
+
+                $video_url = $resolve_file(isset($row['video']) ? $row['video'] : '');
+                $external_video = $resolve_external_video_embed($raw_external);
+
+                $orig_url = '';
+                if ($external_video) {
+                    $media_type = $external_video['type'];
+                    $url = $external_video['url'];
+                    $orig_url = isset($external_video['original_url']) ? $external_video['original_url'] : $url;
                 } elseif ($video_url) {
                     $media_type = 'video';
                     $url = $video_url;
@@ -442,6 +580,7 @@ function wonom_get_home_explore_popup_data()
                 $gallery_images[] = array(
                     'type' => $media_type,
                     'src' => $url,
+                    'originalUrl' => $orig_url,
                     'thumbnail' => $image_url,
                     'showInSlider' => !empty($row['show_in_slider']),
                     'alt' => trim(sanitize_text_field($defaults['title']) . ' · Wonom' . ($tag ? ' · ' . ltrim($tag, '#') : '')),
@@ -475,12 +614,37 @@ function wonom_get_home_explore_popup_data()
 
         if (3 === $floor) {
             $filters = array(array('value' => 'all', 'label' => 'TẤT CẢ'));
+            $seen_filters = array('all' => true);
+
             $workshop_categories = function_exists('wonom_get_used_workshop_categories')
                 ? wonom_get_used_workshop_categories()
                 : wonom_get_home_workshop_categories();
             foreach ($workshop_categories as $category) {
-                $filters[] = array('value' => $category['slug'], 'label' => $category['label']);
+                $c_slug = sanitize_key(isset($category['slug']) ? $category['slug'] : '');
+                if ($c_slug && !isset($seen_filters[$c_slug])) {
+                    $seen_filters[$c_slug] = true;
+                    $filters[] = array('value' => $c_slug, 'label' => isset($category['label']) ? $category['label'] : mb_strtoupper($c_slug, 'UTF-8'));
+                }
             }
+
+            if (function_exists('wonom_get_workshop_products')) {
+                foreach (wonom_get_workshop_products() as $wp) {
+                    $wp_cats = !empty($wp['categories']) && is_array($wp['categories'])
+                        ? $wp['categories']
+                        : array(!empty($wp['category']) ? $wp['category'] : '');
+                    foreach ($wp_cats as $wp_cat_slug) {
+                        $c_slug = sanitize_key($wp_cat_slug);
+                        if ($c_slug && 'all' !== $c_slug && !isset($seen_filters[$c_slug])) {
+                            $seen_filters[$c_slug] = true;
+                            $c_label = isset($workshop_category_labels[$c_slug])
+                                ? $workshop_category_labels[$c_slug]
+                                : mb_strtoupper($c_slug, 'UTF-8');
+                            $filters[] = array('value' => $c_slug, 'label' => $c_label);
+                        }
+                    }
+                }
+            }
+
             $floor_data['galleryFilters'] = $filters;
         }
 
@@ -698,6 +862,7 @@ function wonom_render_homepage_settings()
                 if (3 !== $floor) {
                     echo $form->repeater($prefix . 'popup_menu_pages')
                         ->setLabel('Các trang menu/bảng giá trong popup')
+                        ->setSetting('classes', 'wonom-repeater-menu-grid')
                         ->setFields(array(
                             $form->image('image')->setLabel('Hình trang'),
                         ));
@@ -710,11 +875,9 @@ function wonom_render_homepage_settings()
                         $form->image('image')
                             ->setLabel('Hình ảnh')
                             ->setHelp('Nếu có video, hình này được dùng làm thumbnail. Nếu không có video, hình này hiển thị như ảnh bình thường.'),
-                        $form->file('video', array(), array('type' => 'video', 'button' => 'Chọn / tải video lên'))
-                            ->setLabel('Video tải lên'),
                         $form->text('youtube_url')
-                            ->setLabel('Link YouTube')
-                            ->setHelp('Hỗ trợ youtube.com, youtu.be, YouTube Shorts và YouTube Live.'),
+                            ->setLabel('Link YouTube / Facebook')
+                            ->setHelp('Hỗ trợ link YouTube, YouTube Shorts hoặc link video/link nhúng Facebook.'),
                         $form->checkbox('show_in_slider')
                             ->setLabel('Hiển thị ở slider')
                             ->setText('Hiển thị media này trong slider của tầng'),
@@ -722,6 +885,7 @@ function wonom_render_homepage_settings()
                     $popup_gallery_fields[] = $form->text('tag')->setLabel('Tag hiển thị');
                     echo $form->repeater($prefix . 'popup_gallery')
                         ->setLabel('Thư viện ảnh popup')
+                        ->setSetting('classes', 'wonom-repeater-gallery-compact')
                         ->setFields($popup_gallery_fields);
                 }
 
@@ -845,16 +1009,26 @@ function wonom_render_homepage_settings()
 
     $library_settings = function () use ($form) {
         echo '<h2>Không gian / Thư viện ảnh</h2>';
-        echo $form->text('home_library_subtitle')->setLabel('Tiêu đề nhỏ');
-        echo $form->textarea('home_library_title')->setLabel('Tiêu đề chính');
-        echo $form->textarea('home_library_description')->setLabel('Mô tả');
+        echo $form->row(
+            $form->text('home_library_subtitle')->setLabel('Tiêu đề nhỏ'),
+            $form->textarea('home_library_title')->setLabel('Tiêu đề chính')->setAttribute('rows', 2)
+        );
+        echo $form->textarea('home_library_description')->setLabel('Mô tả')->setAttribute('rows', 3);
+        $library_fields = array(
+            $form->image('image')
+                ->setLabel('Hình ảnh')
+                ->setHelp('Nếu có video, hình này được dùng làm thumbnail. Nếu không có video, hình này hiển thị như ảnh bình thường.'),
+            $form->text('youtube_url')
+                ->setLabel('Link YouTube / Facebook')
+                ->setHelp('Hỗ trợ link YouTube, YouTube Shorts hoặc link video/link nhúng Facebook.'),
+            $form->text('tag')
+                ->setLabel('Tag trên hình')
+                ->setAttribute('placeholder', 'Ví dụ: WONOM, 1F, Tầng trệt...'),
+        );
         echo $form->repeater('home_library_images')
-            ->setLabel('Danh sách hình ảnh')
-            ->setHeadline('tag')
-            ->setFields(array(
-                $form->image('image')->setLabel('Hình ảnh'),
-                $form->text('tag')->setLabel('Tag trên hình'),
-            ));
+            ->setLabel('Danh sách hình ảnh & video')
+            ->setSetting('classes', 'wonom-repeater-gallery-compact')
+            ->setFields($library_fields);
         echo '<h3>Icon trang trí</h3>';
         echo $form->image('home_library_decor_icon')->setLabel('Icon trang trí thư viện');
     };

@@ -53,7 +53,7 @@ if (!defined('ABSPATH')) exit;
                     <p class="workshop_detail_description cl_meta">Nét đẹp Việt Nam qua từng nét cọ trên chiếc nón lá
                         thủ công.</p>
                     <div class="workshop_detail_divider"></div>
-                    <div class="workshop_detail_section ">
+                    <div class="workshop_detail_section">
                         <h3 class="txt_13 txt_extrabold cl_red">WORKSHOP TẠI WONOM</h3>
                         <div class="workshop_detail_section_content">
                             <ul>
@@ -63,14 +63,6 @@ if (!defined('ABSPATH')) exit;
                                     tận hưởng trọn vẹn niềm vui.</li>
                                 <li><strong>Kết nối &amp; gắn kết:</strong> Hoạt động lý tưởng cho nhóm bạn, gia đình, công
                                     ty hoặc trường học.</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="workshop_detail_section">
-                        <h3 class="txt_13 txt_extrabold cl_red">DỤNG CỤ BAO GỒM</h3>
-                        <div class="workshop_detail_section_content">
-                            <ul>
-                                <li><strong>Nón lá, màu vẽ, cọ, nước trà...</strong></li>
                             </ul>
                         </div>
                     </div>

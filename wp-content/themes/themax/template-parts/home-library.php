@@ -71,17 +71,81 @@ if ($tracks && $tracks->length >= 2) {
             ? 0 === $track_position % 2
             : 1 === $track_position % 2;
         $track = $tracks->item($track_index);
+
+        $media_type = isset($item['type']) ? $item['type'] : 'image';
+        $is_video = in_array($media_type, array('video', 'youtube', 'facebook'), true);
+        $thumb_src = !empty($item['thumbnail']) ? $item['thumbnail'] : ($media_type === 'image' ? $item['src'] : '');
+        if (!$thumb_src) {
+            $thumb_src = trailingslashit(get_template_directory_uri()) . 'asset/img/store.jpg';
+        }
+
         $slide = $library_dom->createElement('div');
-        $slide->setAttribute(
-            'class',
-            'home_space_right_card_item swiper-slide ' . ($is_square ? 'is-square' : 'is-portrait')
-        );
+        $slide_class = 'home_space_right_card_item swiper-slide ' . ($is_square ? 'is-square' : 'is-portrait');
+        if ($is_video) {
+            $slide_class .= ' is-video';
+        }
+        $slide->setAttribute('class', $slide_class);
+        $slide->setAttribute('data-explore-popup', 'library');
+        $slide->setAttribute('data-explore-view', 'gallery');
+        $slide->setAttribute('data-media-src', $item['src']);
+        $slide->setAttribute('role', 'button');
+        $slide->setAttribute('tabindex', '0');
+
         $image_wrap = $library_dom->createElement('div');
         $image_wrap->setAttribute('class', 'home_space_right_card_item_img img_fullfill');
-        $image = $library_dom->createElement('img');
-        $image->setAttribute('src', $item['src']);
-        $image->setAttribute('alt', $item['alt']);
-        $image_wrap->appendChild($image);
+
+        if ('video' === $media_type) {
+            $video = $library_dom->createElement('video');
+            $video->setAttribute('class', 'home_space_video_preview');
+            $video->setAttribute('src', $item['src']);
+            $video->setAttribute('autoplay', 'autoplay');
+            $video->setAttribute('muted', 'muted');
+            $video->setAttribute('loop', 'loop');
+            $video->setAttribute('playsinline', 'playsinline');
+            $video->setAttribute('webkit-playsinline', 'webkit-playsinline');
+            $video->setAttribute('preload', 'auto');
+            $video->setAttribute('tabindex', '-1');
+            if ($thumb_src) {
+                $video->setAttribute('poster', $thumb_src);
+            }
+            $image_wrap->appendChild($video);
+        } elseif ('youtube' === $media_type) {
+            $yt_src = $item['src'];
+            if (preg_match('#embed/([A-Za-z0-9_-]{11})#', $yt_src, $yt_matches)) {
+                $yt_id = $yt_matches[1];
+                $yt_src = 'https://www.youtube-nocookie.com/embed/' . $yt_id . '?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&loop=1&playlist=' . $yt_id . '&playsinline=1&disablekb=1&modestbranding=1';
+            } elseif (false === strpos($yt_src, 'autoplay=')) {
+                $yt_src .= (false !== strpos($yt_src, '?') ? '&' : '?') . 'autoplay=1&mute=1&controls=0&showinfo=0&rel=0&loop=1&playsinline=1&disablekb=1';
+            }
+            $iframe = $library_dom->createElement('iframe');
+            $iframe->setAttribute('class', 'home_space_video_preview');
+            $iframe->setAttribute('src', $yt_src);
+            $iframe->setAttribute('allow', 'autoplay; encrypted-media');
+            $iframe->setAttribute('tabindex', '-1');
+            $image_wrap->appendChild($iframe);
+        } elseif ('facebook' === $media_type) {
+            $fb_src = $item['src'];
+            if (false === strpos($fb_src, 'autoplay=')) {
+                $fb_src .= (false !== strpos($fb_src, '?') ? '&' : '?') . 'autoplay=1&muted=1';
+            }
+            $iframe = $library_dom->createElement('iframe');
+            $iframe->setAttribute('class', 'home_space_video_preview wonom-facebook-direct-player');
+            $iframe->setAttribute('src', $fb_src);
+            $iframe->setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+            $iframe->setAttribute('tabindex', '-1');
+            $image_wrap->appendChild($iframe);
+        } else {
+            $image = $library_dom->createElement('img');
+            $image->setAttribute('src', $thumb_src);
+            $image->setAttribute('alt', $item['alt']);
+            $image_wrap->appendChild($image);
+        }
+
+        $overlay = $library_dom->createElement('div');
+        $overlay->setAttribute('class', 'home_space_card_overlay');
+        $overlay->setAttribute('aria-hidden', 'true');
+        $image_wrap->appendChild($overlay);
+
         $tag = $library_dom->createElement('div');
         $tag->setAttribute('class', 'home_space_right_card_item_tag txt_14 txt_bold');
         $tag->appendChild($library_dom->createTextNode(html_entity_decode((string) $item['tag'], ENT_QUOTES, 'UTF-8')));

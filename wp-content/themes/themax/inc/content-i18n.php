@@ -36,7 +36,7 @@ function wonom_polylang_shared_media_metas($meta_keys, $sync, $from, $to, $lang)
     if ('wonom_tour' === $post_type) {
         $shared_meta = array('tour_image', 'tour_image_mobile', 'tour_popup_image', 'tour_popup_image_mobile');
     } elseif ('wonom_workshop' === $post_type) {
-        $shared_meta = array('workshop_image', 'workshop_detail_images');
+        $shared_meta = array('workshop_image', 'workshop_detail_images', 'workshop_detail_media');
     } elseif ('wonom_event' === $post_type) {
         $shared_meta = array('event_image', 'event_popup_image');
     }

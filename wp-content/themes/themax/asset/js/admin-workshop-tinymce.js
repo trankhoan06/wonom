@@ -63,4 +63,19 @@
             }
         });
     });
+
+    if (typeof jQuery !== 'undefined') {
+        jQuery(function ($) {
+            $('form#post').on('submit', function () {
+                if (typeof tinymce !== 'undefined') {
+                    tinymce.triggerSave();
+                }
+            });
+            $('#publish, #save-post').on('click', function () {
+                if (typeof tinymce !== 'undefined') {
+                    tinymce.triggerSave();
+                }
+            });
+        });
+    }
 }());

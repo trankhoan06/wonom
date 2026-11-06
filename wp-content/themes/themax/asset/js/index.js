@@ -210,10 +210,15 @@ $(document).ready(function () {
             customCursorY = customCursorTargetY;
             customCursorStarted = true;
         }
-        customCursor.classList.add('is-visible');
+        var isOverVideo = Boolean(event.target instanceof Element && event.target.closest('.wonom-lazy-media, .wonom-facebook-direct-player, .wonom-fb-direct-slide, iframe'));
+        if (isOverVideo) {
+            customCursor.classList.remove('is-visible');
+        } else {
+            customCursor.classList.add('is-visible');
+        }
         customCursor.classList.toggle(
             'is-interactive',
-            event.target instanceof Element && Boolean(event.target.closest('a, button, .btn, .workshop_card, input:not([type="hidden"]), textarea, select, [contenteditable="true"], [data-explore-tab], [data-footer-href], .footer_bot_right_txt, .footer_bot_right, .popup_tour_policy_card_item'))
+            event.target instanceof Element && Boolean(event.target.closest('a, button, .btn, .workshop_card, input:not([type="hidden"]), textarea, select, [contenteditable="true"], [data-explore-tab], [data-explore-popup], [data-footer-href], .footer_bot_right_txt, .footer_bot_right, .popup_tour_policy_card_item'))
         );
 
         if (!customCursorFrame) customCursorFrame = window.requestAnimationFrame(renderCustomCursor);
@@ -666,7 +671,16 @@ $(document).ready(function () {
             };
 
             const onScroll = () => {
-                if (!isAnimating) currentIndex = nearestSectionIndex();
+                if (!isAnimating) {
+                    if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+                        const targetSection = sections[currentIndex];
+                        if (targetSection && Math.abs(window.scrollY - targetSection.offsetTop) > 1) {
+                            window.scrollTo({ top: targetSection.offsetTop, behavior: 'instant' });
+                            return;
+                        }
+                    }
+                    currentIndex = nearestSectionIndex();
+                }
             };
 
             const onSectionRequest = (event) => {
@@ -2217,7 +2231,10 @@ $(document).ready(function () {
         config.menuPages = (config.menuPages || []).map(resolveWonomAsset);
         config.galleryImages = (config.galleryImages || []).map(function (image) {
             if (typeof image === 'string') return resolveWonomAsset(image);
-            return Object.assign({}, image, { src: resolveWonomAsset(image.src) });
+            return Object.assign({}, image, {
+                src: resolveWonomAsset(image.src),
+                thumbnail: image.thumbnail ? resolveWonomAsset(image.thumbnail) : ''
+            });
         });
     });
 
@@ -2258,50 +2275,71 @@ $(document).ready(function () {
         });
     }
 
-    function renderExploreGallery(images) {
+    function renderExploreGallery(images, currentFilter) {
+        images = images || [];
+        var activeFilter = currentFilter !== undefined
+            ? currentFilter
+            : ($('.restaurant_popup_tab.gallery_filter_tab.active').attr('data-gallery-filter') || 'all');
         var columnCount = exploreGalleryMobileMedia.matches ? 2 : 4;
         var columns = Array.from({ length: columnCount }, function () { return []; });
 
-        images.forEach(function (item, index) {
+        var visibleIndex = 0;
+        images.forEach(function (item) {
             var src = typeof item === 'string' ? item : item.src;
             var type = typeof item === 'string' ? 'image' : (item.type || 'image');
             var category = typeof item === 'string' ? 'all' : item.category;
             var alt = typeof item === 'string' ? '' : (item.alt || '');
             var tag = typeof item === 'string' ? '' : (item.tag || '');
             var thumbnail = typeof item === 'string' ? src : (item.thumbnail || '');
+
+            var categories = (category || 'all').split(/\s+/);
+            var shouldShow = activeFilter === 'all' || categories.indexOf(activeFilter) !== -1;
+            if (!shouldShow) return;
+
             var media;
             var tagMarkup = tag
                 ? '<div class="popup_tour_seeall_list_item_img_tag txt_14 txt_bold">' + escapeExploreHtml(tag) + '</div>'
                 : '';
+            // Tự động nhận diện loại video nếu link là Facebook hoặc YouTube
+            if (src && (src.indexOf('facebook.com') !== -1 || src.indexOf('fb.watch') !== -1)) {
+                type = 'facebook';
+            } else if (src && (src.indexOf('youtube.com') !== -1 || src.indexOf('youtu.be') !== -1)) {
+                type = 'youtube';
+            }
 
-            if (type === 'video' || type === 'youtube') {
-                media = (thumbnail
-                    ? '<img class="wonom-lazy-video-thumbnail" data-wonom-popup-image="pending" loading="lazy" decoding="async" src="' + escapeExploreHtml(thumbnail) + '" alt="' + escapeExploreHtml(alt) + '">'
-                    : '') +
+            if (type === 'facebook') {
+                var fbOrigUrl = typeof item === 'object' && item.originalUrl ? item.originalUrl : src;
+                var fbExternalBadge = fbOrigUrl
+                    ? '<a class="wonom-fb-external-badge" href="' + escapeExploreHtml(fbOrigUrl) + '" target="_blank" rel="noopener noreferrer" title="Mở xem trên Facebook" aria-label="Mở xem trên Facebook"><span>FB ↗</span></a>'
+                    : '';
+
+                media = '<iframe class="wonom-facebook-direct-player" src="' + escapeExploreHtml(src) + '" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen="true" scrolling="no" frameborder="0"></iframe>' +
+                    fbExternalBadge;
+            } else if (type === 'video' || type === 'youtube') {
+                var videoPoster = thumbnail || (type === 'image' ? src : '');
+                var posterHtml = videoPoster
+                    ? '<img class="wonom-lazy-video-thumbnail" data-wonom-popup-image="pending" loading="lazy" decoding="async" src="' + escapeExploreHtml(videoPoster) + '" alt="' + escapeExploreHtml(alt) + '">'
+                    : '<div class="wonom-video-fallback-poster"><span class="wonom-video-badge">VIDEO</span></div>';
+
+                media = posterHtml +
                     '<button class="wonom-lazy-video-play" type="button" data-wonom-video-play="true" data-video-type="' + escapeExploreHtml(type) + '" data-video-src="' + escapeExploreHtml(src) + '" aria-label="' + escapeExploreHtml(alt || 'Phát video') + '"><span aria-hidden="true"></span></button>';
             } else {
                 media = '<img data-wonom-popup-image="pending" loading="lazy" decoding="async" src="' + escapeExploreHtml(src) + '" alt="' + escapeExploreHtml(alt) + '">';
             }
 
-            columns[index % columns.length].push(
-                '<div class="popup_tour_seeall_list_item_img img-hover is-' + escapeExploreHtml(type) + '" data-gallery-category="' + escapeExploreHtml(category || 'all') + '">' +
+            columns[visibleIndex % columns.length].push(
+                '<div class="popup_tour_seeall_list_item_img img-hover is-' + escapeExploreHtml(type) + (type === 'facebook' ? ' wonom-fb-direct-slide' : '') + '" data-gallery-category="' + escapeExploreHtml(category || 'all') + '">' +
                 '<div class="popup_tour_seeall_list_item_img_inner img_abs wonom-lazy-media">' +
                 '<div class="popup_tour_seeall_list_item_img_block"></div>' +
                 media + '</div>' +
                 tagMarkup + '</div>'
             );
+            visibleIndex++;
         });
 
         $('.restaurant_gallery .popup_tour_seeall_list').html(columns.map(function (items) {
             return '<div class="popup_tour_seeall_list_item">' + items.join('') + '</div>';
         }).join(''));
-
-        var activeFilter = $('.restaurant_popup_tab.gallery_filter_tab.active').attr('data-gallery-filter') || 'all';
-        $('.restaurant_gallery [data-gallery-category]').each(function () {
-            var categories = ($(this).attr('data-gallery-category') || '').split(/\s+/);
-            var shouldShow = activeFilter === 'all' || categories.indexOf(activeFilter) !== -1;
-            $(this).toggle(shouldShow);
-        });
     }
 
     function resetWonomLazyVideo(container) {
@@ -2316,8 +2354,33 @@ $(document).ready(function () {
     function stopExploreGalleryMedia() {
         $('.restaurant_gallery .wonom-lazy-media').each(function () {
             resetWonomLazyVideo(this);
+            var fbIframe = this.querySelector('iframe.wonom-facebook-direct-player');
+            if (fbIframe) {
+                fbIframe.src = fbIframe.src;
+            }
         });
     }
+
+    var exploreVideoHoverScrollY = null;
+    $(document).on('mouseenter pointerenter', '.wonom-fb-direct-slide, .wonom-facebook-direct-player, .wonom-lazy-media', function () {
+        exploreVideoHoverScrollY = window.scrollY;
+    });
+    $(document).on('mouseleave pointerleave', '.wonom-fb-direct-slide, .wonom-facebook-direct-player, .wonom-lazy-media', function () {
+        exploreVideoHoverScrollY = null;
+    });
+
+    window.addEventListener('blur', function () {
+        if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+            if (exploreVideoHoverScrollY !== null && Math.abs(window.scrollY - exploreVideoHoverScrollY) > 1) {
+                window.scrollTo({ top: exploreVideoHoverScrollY, behavior: 'instant' });
+            }
+        }
+    });
+
+    $(document).on('click', '.wonom-lazy-media, .popup_tour_seeall_list_item_img', function () {
+        $(this).addClass('is-playing');
+        $(this).find('.wonom-fb-play-overlay').fadeOut(180);
+    });
 
     $(document).on('click', '[data-wonom-video-play]', function () {
         var button = this;
@@ -2329,29 +2392,70 @@ $(document).ready(function () {
 
         if (type === 'youtube') {
             player = document.createElement('iframe');
-            player.src = src + (src.indexOf('?') === -1 ? '?' : '&') + 'autoplay=1';
-            player.title = button.getAttribute('aria-label') || 'YouTube video';
-            player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+            player.className = 'wonom-lazy-video-player';
+            player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
             player.referrerPolicy = 'strict-origin-when-cross-origin';
             player.allowFullscreen = true;
+            player.style.width = '100%';
+            player.style.height = '100%';
+            player.style.border = 'none';
+
+            var ytSrc = src;
+            if (ytSrc.indexOf('autoplay=') === -1) {
+                ytSrc += (ytSrc.indexOf('?') === -1 ? '?' : '&') + 'autoplay=1&enablejsapi=1';
+            }
+            player.src = ytSrc;
+            player.title = button.getAttribute('aria-label') || 'YouTube video';
+        } else if (type === 'facebook') {
+            player = document.createElement('iframe');
+            player.className = 'wonom-lazy-video-player';
+            player.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen';
+            player.allowFullscreen = true;
+            player.setAttribute('scrolling', 'no');
+            player.setAttribute('frameborder', '0');
+            player.style.width = '100%';
+            player.style.height = '100%';
+            player.style.border = 'none';
+
+            var fbSrc = src;
+            if (fbSrc.indexOf('autoplay=') !== -1) {
+                fbSrc = fbSrc.replace(/autoplay=(false|0)/i, 'autoplay=true');
+            } else {
+                fbSrc += (fbSrc.indexOf('?') === -1 ? '?' : '&') + 'autoplay=true';
+            }
+            player.src = fbSrc;
+            player.title = button.getAttribute('aria-label') || 'Facebook video';
         } else {
             player = document.createElement('video');
+            player.className = 'wonom-lazy-video-player';
             player.src = src;
             player.controls = true;
             player.playsInline = true;
             player.autoplay = true;
-            player.preload = 'metadata';
+            player.preload = 'auto';
+            player.style.width = '100%';
+            player.style.height = '100%';
+            player.style.objectFit = 'cover';
         }
 
-        player.className = 'wonom-lazy-video-player';
         container.classList.add('is-playing');
         container.appendChild(player);
-        if (player.tagName === 'VIDEO') player.play().catch(function () { });
+
+        if (player.tagName === 'VIDEO') {
+            var playPromise = player.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(function () {
+                    player.muted = true;
+                    player.play();
+                });
+            }
+        }
     });
 
     exploreGalleryMobileMedia.addEventListener('change', function () {
         var config = explorePopupData[activeExplorePopup];
-        if (config) renderExploreGallery(config.galleryImages);
+        var activeFilter = $('.restaurant_popup_tab.gallery_filter_tab.active').attr('data-gallery-filter') || 'all';
+        if (config && config.galleryImages) renderExploreGallery(config.galleryImages, activeFilter);
     });
 
     function createExploreFlipbookPages() {
@@ -2377,6 +2481,7 @@ $(document).ready(function () {
         if (!config || activeExplorePopup === key) return Boolean(config);
 
         activeExplorePopup = key;
+        $('.popup_tour.restaurant').attr('data-active-popup', key);
         restaurantMenuPages = config.menuPages.slice();
         $('.popup_tour.restaurant .explore_popup_title').text(config.title);
         renderExplorePopupTabs(config);
@@ -2491,8 +2596,12 @@ $(document).ready(function () {
         if ($activeViewTab.length) {
             $activeViewTab.addClass('active').attr('aria-selected', 'true');
         } else {
+            $restaurant.find('.restaurant_popup_tab').removeClass('active').attr('aria-selected', 'false');
             $restaurant.find('[data-gallery-filter="all"]').addClass('active').attr('aria-selected', 'true');
-            $restaurant.find('[data-gallery-category]').show();
+            var currentPopupConfig = explorePopupData[popupKey];
+            if (currentPopupConfig && currentPopupConfig.galleryImages) {
+                renderExploreGallery(currentPopupConfig.galleryImages, 'all');
+            }
         }
         $restaurant.find('.restaurant_popup_panel').removeClass('active');
         $restaurant.find('[data-restaurant-panel="' + view + '"]').addClass('active');
@@ -2543,16 +2652,16 @@ $(document).ready(function () {
     });
 
     $('.restaurant_popup_tabs').on('click', '[data-gallery-filter]', function () {
-        var filter = $(this).attr('data-gallery-filter');
+        var filter = $(this).attr('data-gallery-filter') || 'all';
 
         $('.restaurant_popup_tab').removeClass('active').attr('aria-selected', 'false');
         $(this).addClass('active').attr('aria-selected', 'true');
-        $('.restaurant_gallery [data-gallery-category]').each(function () {
-            var categories = ($(this).attr('data-gallery-category') || '').split(/\s+/);
-            var shouldShow = filter === 'all' || categories.indexOf(filter) !== -1;
-            if (!shouldShow) resetWonomLazyVideo(this.querySelector('.wonom-lazy-media'));
-            $(this).toggle(shouldShow);
-        });
+
+        stopExploreGalleryMedia();
+        var config = explorePopupData[activeExplorePopup];
+        if (config && config.galleryImages) {
+            renderExploreGallery(config.galleryImages, filter);
+        }
     });
 
     $('.restaurant_menu_thumbs').on('click', '.restaurant_menu_thumb', function () {
@@ -2622,6 +2731,7 @@ $(document).ready(function () {
     var workshopDetailThumbSwiper = null;
     var workshopDetailImageTransition = null;
 
+
     function destroyWorkshopDetailImageTransition() {
         if (workshopDetailImageTransition) {
             workshopDetailImageTransition.destroy();
@@ -2637,39 +2747,112 @@ $(document).ready(function () {
         destroyWorkshopDetailImageTransition();
         if (!window.WebGLImageTransition || !container || !workshopDetailImages.length) return;
 
+        var hasVideo = workshopDetailImages.some(function (item) {
+            return item && (item.type === 'video' || item.type === 'youtube' || item.type === 'facebook');
+        });
+        if (hasVideo) return;
+
         workshopDetailImageTransition = new WebGLImageTransition({
             container: container,
-            images: workshopDetailImages,
+            images: workshopDetailImages.map(function (item) { return item.src; }),
             initialIndex: workshopDetailImageIndex,
             duration: 1100
         });
+    }
+
+    function stopWorkshopDetailVideos() {
+        var $container = $('.workshop_detail_main_image');
+        $container.find('.workshop_detail_video_player, .wonom-fb-external-badge').remove();
     }
 
     function showWorkshopDetailImage(index) {
         if (!workshopDetailImages.length) return;
 
         workshopDetailImageIndex = (index + workshopDetailImages.length) % workshopDetailImages.length;
-        setPopupImageSource(
-            document.querySelector('.workshop_detail_main_image > img'),
-            workshopDetailImages[workshopDetailImageIndex]
-        );
+        var current = workshopDetailImages[workshopDetailImageIndex];
+        var $container = $('.workshop_detail_main_image');
+        var $img = $container.children('img');
+
+        stopWorkshopDetailVideos();
+
+        if (current.type === 'facebook') {
+            destroyWorkshopDetailImageTransition();
+            $img.hide();
+            var fbIframe = document.createElement('iframe');
+            fbIframe.className = 'workshop_detail_video_player wonom-facebook-direct-player';
+            fbIframe.src = current.src;
+            fbIframe.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
+            fbIframe.allowFullscreen = true;
+            fbIframe.setAttribute('scrolling', 'no');
+            fbIframe.setAttribute('frameborder', '0');
+            $container.append(fbIframe);
+
+            if (current.originalUrl) {
+                var $fbBadge = $('<a class="wonom-fb-external-badge" target="_blank" rel="noopener noreferrer" title="Mở xem trên Facebook" aria-label="Mở xem trên Facebook"><span>FB ↗</span></a>')
+                    .attr('href', current.originalUrl);
+                $container.append($fbBadge);
+            }
+        } else if (current.type === 'youtube') {
+            destroyWorkshopDetailImageTransition();
+            $img.hide();
+            var ytIframe = document.createElement('iframe');
+            ytIframe.className = 'workshop_detail_video_player';
+            var ytSrc = current.src;
+            if (ytSrc.indexOf('autoplay=') === -1) {
+                ytSrc += (ytSrc.indexOf('?') === -1 ? '?' : '&') + 'autoplay=1&enablejsapi=1';
+            }
+            ytIframe.src = ytSrc;
+            ytIframe.title = current.alt || 'Video workshop';
+            ytIframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+            ytIframe.allowFullscreen = true;
+            ytIframe.setAttribute('frameborder', '0');
+            $container.append(ytIframe);
+        } else if (current.type === 'video') {
+            destroyWorkshopDetailImageTransition();
+            $img.hide();
+            var vid = document.createElement('video');
+            vid.className = 'workshop_detail_video_player';
+            vid.src = current.src;
+            if (current.thumbnail) vid.poster = current.thumbnail;
+            vid.controls = true;
+            vid.playsInline = true;
+            vid.autoplay = true;
+            $container.append(vid);
+            vid.play().catch(function () { });
+        } else {
+            $img.show();
+            setPopupImageSource($img[0], current.src);
+            $img.attr('alt', current.alt || 'Chi tiết workshop');
+            if (workshopDetailImageTransition) {
+                workshopDetailImageTransition.goTo(workshopDetailImageIndex);
+            }
+        }
+
         $('.workshop_detail_thumb').removeClass('active')
             .filter('[data-detail-image="' + workshopDetailImageIndex + '"]').addClass('active');
         if (workshopDetailThumbSwiper) {
             workshopDetailThumbSwiper.slideTo(workshopDetailImageIndex);
         }
-        if (workshopDetailImageTransition) {
-            workshopDetailImageTransition.goTo(workshopDetailImageIndex);
-        }
     }
 
-    function renderWorkshopDetailThumbs() {
+    function renderWorkshopDetailThumbs(fallbackImage) {
         var $thumbs = $('.workshop_detail_thumbs_inner').empty();
 
-        workshopDetailImages.forEach(function (src, index) {
+        workshopDetailImages.forEach(function (item, index) {
+            var isVideo = item && (item.type === 'video' || item.type === 'youtube' || item.type === 'facebook');
+            var rawThumb = (item && (item.thumbnail || item.src)) || '';
+            var isVideoUrl = rawThumb && (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(rawThumb) || /facebook\.com\/plugins|youtube\.com\/embed/i.test(rawThumb));
+            var fallbackThumb = fallbackImage || '/asset/img/store.jpg';
+            var thumbSrc = (!rawThumb || isVideoUrl) ? fallbackThumb : rawThumb;
+            var playBadge = isVideo
+                ? '<span class="wonom-thumb-play-icon" aria-hidden="true"></span>'
+                : '';
+
             $thumbs.append(
-                '<button class="workshop_detail_thumb swiper-slide' + (index === 0 ? ' active' : '') + '" type="button" data-detail-image="' + index + '" aria-label="' + escapeExploreHtml((((window.wonomHome && window.wonomHome.i18n && window.wonomHome.i18n.view_image) || 'Xem ảnh {number}').replace('{number}', index + 1))) + '">' +
-                '<img data-wonom-popup-image="pending" loading="lazy" decoding="async" src="' + escapeExploreHtml(src) + '" alt="' + escapeExploreHtml((((window.wonomHome && window.wonomHome.i18n && window.wonomHome.i18n.workshop_image) || 'Ảnh workshop {number}').replace('{number}', index + 1))) + '"></button>'
+                '<button class="workshop_detail_thumb swiper-slide' + (isVideo ? ' is-video' : '') + (index === 0 ? ' active' : '') + '" type="button" data-detail-image="' + index + '" aria-label="' + escapeExploreHtml((((window.wonomHome && window.wonomHome.i18n && window.wonomHome.i18n.view_image) || 'Xem {number}').replace('{number}', index + 1))) + '">' +
+                '<img loading="lazy" decoding="async" src="' + escapeExploreHtml(thumbSrc) + '" alt="' + escapeExploreHtml((item && item.alt) || '') + '" onerror="this.onerror=null;this.src=\'' + escapeExploreHtml(fallbackThumb) + '\';">' +
+                playBadge +
+                '</button>'
             );
         });
 
@@ -2694,34 +2877,67 @@ $(document).ready(function () {
         var productName = $card.find('.workshop_card_title').text().replace(/\s+/g, ' ').trim();
         var mainImage = $card.find('.workshop_card_image img').attr('src');
         var configuredDetailImages = [];
+        var rawDetailImages = $card.attr('data-detail-images');
+        var dataObj = $card.data('detail-images');
 
-        try {
-            configuredDetailImages = JSON.parse($card.attr('data-detail-images') || '[]');
-        } catch (error) {
-            configuredDetailImages = [];
+        if (Array.isArray(dataObj) && dataObj.length) {
+            configuredDetailImages = dataObj;
+        } else if (typeof rawDetailImages === 'string' && rawDetailImages.trim() !== '') {
+            try {
+                configuredDetailImages = JSON.parse(rawDetailImages);
+            } catch (e1) {
+                try {
+                    var decoded = $('<textarea/>').html(rawDetailImages).val();
+                    configuredDetailImages = JSON.parse(decoded);
+                } catch (e2) {
+                    configuredDetailImages = [];
+                }
+            }
+        } else if (Array.isArray(rawDetailImages)) {
+            configuredDetailImages = rawDetailImages;
         }
 
         destroyWorkshopDetailImageTransition();
+        stopWorkshopDetailVideos();
 
-        workshopDetailImages = configuredDetailImages.length
-            ? [mainImage].concat(configuredDetailImages).map(resolveWonomAsset)
-            : [
-                mainImage,
-                '/asset/img/store.jpg',
-                '/asset/img/store.jpg',
-                '/asset/img/img_popup.webp',
-                '/asset/img/store.jpg',
-                '/asset/img/store.jpg'
-            ].map(resolveWonomAsset);
+        var normalized = [];
+        if (Array.isArray(configuredDetailImages) && configuredDetailImages.length > 0) {
+            normalized = configuredDetailImages.map(function (item) {
+                if (typeof item === 'string') {
+                    var u = resolveWonomAsset(item);
+                    return { type: 'image', src: u, thumbnail: u, alt: productName };
+                }
+                var type = item.type || 'image';
+                var src = item.src || '';
+                var thumb = item.thumbnail || (type === 'image' ? src : '');
+                return {
+                    type: type,
+                    src: (type === 'image' || type === 'video') ? resolveWonomAsset(src) : src,
+                    thumbnail: resolveWonomAsset(thumb || ''),
+                    originalUrl: item.originalUrl || '',
+                    alt: item.alt || productName
+                };
+            }).filter(function (it) { return Boolean(it.src || it.thumbnail); });
+        }
+
+        if (!normalized.length) {
+            var fbImg = resolveWonomAsset(mainImage || '/asset/img/store.jpg');
+            normalized = [
+                { type: 'image', src: fbImg, thumbnail: fbImg, alt: productName }
+            ];
+        }
+
+        workshopDetailImages = normalized;
         workshopDetailImageIndex = 0;
         $('.workshop_detail_tag').text($card.find('.workshop_card_tag').text());
         $('.workshop_detail_title').text(productName);
         $('.workshop_detail_description').text($card.find('.workshop_card_description').text());
         $('.workshop_detail_price').text($card.find('.workshop_card_price').text());
-        $('.workshop_detail_section').eq(0).find('.workshop_detail_section_content')
-            .html($card.attr('data-detail-content') || '');
-        $('.workshop_detail_section').eq(1).find('.workshop_detail_section_content')
-            .html($card.attr('data-detail-includes') || '');
+        var detailContent = ($card.attr('data-detail-content') || '').trim();
+        if (detailContent) {
+            $('.workshop_detail_section .workshop_detail_section_content').html(detailContent);
+            $('.workshop_detail_section').show();
+        }
         if ($card.attr('data-detail-duration')) {
             $('.workshop_detail_price_row .cl_meta').text('/ ' + $card.attr('data-detail-duration'));
         }
@@ -2731,7 +2947,7 @@ $(document).ready(function () {
         $('.workshop_detail_booking')
             .attr('data-booking-product-id', productId)
             .attr('data-booking-product-name', productName);
-        renderWorkshopDetailThumbs();
+        renderWorkshopDetailThumbs(mainImage);
         showWorkshopDetailImage(0);
         $('.workshop_detail_popup').addClass('active').attr('aria-hidden', 'false');
         requestAnimationFrame(function () {
@@ -2773,12 +2989,14 @@ $(document).ready(function () {
 
     $('.workshop_detail_close, .workshop_detail_overlay, .workshop_detail_booking').click(function () {
         $('.workshop_detail_popup').removeClass('active').attr('aria-hidden', 'true');
+        stopWorkshopDetailVideos();
         destroyWorkshopDetailImageTransition();
     });
 
     $(document).keydown(function (event) {
         if (event.key === 'Escape' && $('.workshop_detail_popup').hasClass('active')) {
             $('.workshop_detail_popup').removeClass('active').attr('aria-hidden', 'true');
+            stopWorkshopDetailVideos();
             destroyWorkshopDetailImageTransition();
         }
     });
