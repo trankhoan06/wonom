@@ -1267,6 +1267,132 @@ $(document).ready(function () {
             slideChangeTransitionStart: animateHomeBannerText,
         },
     });
+
+    var homeExploreFacebookSdkInitialized = false;
+
+    function setHomeExploreFacebookInteraction(slide, isActive) {
+        if (!slide) return;
+
+        slide.classList.toggle('is-video-interactive', isActive);
+        // The iframe owns gestures inside itself. Keep Swiper enabled for
+        // gestures starting on neighbouring slides and outside the player.
+        if (!isActive) slide.wonomFacebookPlayPending = false;
+    }
+
+    function registerHomeExploreFacebookPlayer(message) {
+        if (!message || message.type !== 'video' || !message.instance || !message.id) return;
+
+        var playerElement = document.getElementById(message.id);
+        var slide = playerElement && playerElement.closest('.home_explore_list_item.wonom-fb-direct-slide');
+        if (!slide) return;
+
+        slide.wonomFacebookPlayer = message.instance;
+        message.instance.subscribe('paused', function () {
+            setHomeExploreFacebookInteraction(slide, false);
+        });
+        message.instance.subscribe('finishedPlaying', function () {
+            setHomeExploreFacebookInteraction(slide, false);
+        });
+        message.instance.subscribe('error', function () {
+            setHomeExploreFacebookInteraction(slide, false);
+        });
+
+        if (slide.wonomFacebookPlayPending) {
+            slide.wonomFacebookPlayPending = false;
+            setHomeExploreFacebookInteraction(slide, true);
+            message.instance.play();
+        }
+    }
+
+    function initializeHomeExploreFacebookSdk() {
+        if (homeExploreFacebookSdkInitialized || !window.FB) return;
+        homeExploreFacebookSdkInitialized = true;
+
+        window.FB.init({
+            xfbml: false,
+            version: 'v24.0'
+        });
+        window.FB.Event.subscribe('xfbml.ready', registerHomeExploreFacebookPlayer);
+        document.querySelectorAll('.home_explore_list').forEach(function (sliderElement) {
+            window.FB.XFBML.parse(sliderElement);
+        });
+    }
+
+    function loadHomeExploreFacebookSdk() {
+        if (!document.querySelector('.home_explore_list .wonom-facebook-sdk-player')) return;
+        if (window.FB) {
+            initializeHomeExploreFacebookSdk();
+            return;
+        }
+
+        var previousFacebookReady = window.fbAsyncInit;
+        window.fbAsyncInit = function () {
+            if (typeof previousFacebookReady === 'function') previousFacebookReady();
+            initializeHomeExploreFacebookSdk();
+        };
+
+        if (document.getElementById('facebook-jssdk')) return;
+        var facebookScript = document.createElement('script');
+        facebookScript.id = 'facebook-jssdk';
+        facebookScript.async = true;
+        facebookScript.defer = true;
+        facebookScript.crossOrigin = 'anonymous';
+        facebookScript.src = 'https://connect.facebook.net/vi_VN/sdk.js';
+        document.head.appendChild(facebookScript);
+    }
+
+    function setupHomeExploreFacebookSlides(swiper) {
+        swiper.el.querySelectorAll('.home_explore_list_item.wonom-fb-direct-slide').forEach(function (slide) {
+            if (slide.querySelector('.wonom-fb-tap-layer')) return;
+
+            var startX = 0;
+            var startY = 0;
+            var didMove = false;
+            var tapLayer = document.createElement('div');
+            tapLayer.className = 'wonom-fb-tap-layer';
+            tapLayer.setAttribute('role', 'button');
+            tapLayer.setAttribute('tabindex', '0');
+            tapLayer.setAttribute('aria-label', 'Phát video');
+            tapLayer.addEventListener('pointerdown', function (event) {
+                startX = event.clientX;
+                startY = event.clientY;
+                didMove = false;
+            });
+            tapLayer.addEventListener('pointermove', function (event) {
+                if (Math.abs(event.clientX - startX) > 8 || Math.abs(event.clientY - startY) > 8) {
+                    didMove = true;
+                }
+            });
+            tapLayer.addEventListener('pointercancel', function () {
+                didMove = true;
+            });
+
+            function playFacebookVideo(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (didMove || !swiper.allowClick) return;
+
+                if (slide.wonomFacebookPlayer) {
+                    setHomeExploreFacebookInteraction(slide, true);
+                    slide.wonomFacebookPlayer.play();
+                } else {
+                    slide.wonomFacebookPlayPending = true;
+                }
+            }
+
+            tapLayer.addEventListener('click', playFacebookVideo);
+            tapLayer.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    didMove = false;
+                    playFacebookVideo(event);
+                }
+            });
+            slide.appendChild(tapLayer);
+        });
+
+        loadHomeExploreFacebookSdk();
+    }
+
     var swiper2 = new Swiper('.home_explore_list', {
         slidesPerView: 'auto',
         spaceBetween: parseRem(16),
@@ -1277,6 +1403,7 @@ $(document).ready(function () {
         },
         on: {
             init: function (swiper) {
+                setupHomeExploreFacebookSlides(swiper);
                 if (swiper.slides.length > 0) {
                     var offset = swiper.wrapperEl.clientWidth - swiper.slides[0].clientWidth;
                     swiper.params.slidesOffsetAfter = offset;
@@ -1294,7 +1421,14 @@ $(document).ready(function () {
             },
             slideChange: function (swiper) {
                 swiper.slides.forEach(function (slide, index) {
-                    if (index !== swiper.activeIndex) resetWonomLazyVideo(slide);
+                    if (index !== swiper.activeIndex) {
+                        slide.wonomFacebookPlayPending = false;
+                        resetWonomLazyVideo(slide);
+                        if (slide.classList.contains('is-video-interactive')) {
+                            if (slide.wonomFacebookPlayer) slide.wonomFacebookPlayer.pause();
+                            setHomeExploreFacebookInteraction(slide, false);
+                        }
+                    }
                 });
             }
         },

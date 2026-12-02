@@ -5,13 +5,13 @@ $global_action_option = static function ($field, $fallback = '') {
     return null === $value || false === $value || '' === $value ? $fallback : $value;
 };
 $global_actions = array(
-    array(
-        'class' => 'item1',
-        'icon' => wonom_get_home_image_url('home_global_member_icon', '/asset/img/icon_web.webp'),
-        'text' => $global_action_option('home_global_member_text', 'THAM QUAN TOUR'),
-        'link' => $global_action_option('home_global_member_link', '#tour'),
-        'text_class' => '',
-    ),
+    // array(
+    //     'class' => 'item1',
+    //     'icon' => wonom_get_home_image_url('home_global_member_icon', '/asset/img/icon_web.webp'),
+    //     'text' => $global_action_option('home_global_member_text', 'THAM QUAN TOUR'),
+    //     'link' => $global_action_option('home_global_member_link', '#tour'),
+    //     'text_class' => '',
+    // ),
     array(
         'class' => 'item2',
         'icon' => wonom_get_home_image_url('home_global_phone_icon', '/asset/img/icon_tel.svg'),

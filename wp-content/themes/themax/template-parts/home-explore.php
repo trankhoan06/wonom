@@ -350,17 +350,19 @@ foreach ($explore_defaults as $floor => $defaults) {
                 $slide->setAttribute('class', $slide_class);
 
                 if ('facebook' === $media_type) {
-                    $iframe = $explore_dom->createElement('iframe');
-                    $iframe->setAttribute('class', 'wonom-facebook-direct-player');
-                    $iframe->setAttribute('src', $media_url);
-                    $iframe->setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share');
-                    $iframe->setAttribute('allowfullscreen', 'true');
-                    $iframe->setAttribute('scrolling', 'no');
-                    $iframe->setAttribute('frameborder', '0');
-                    $iframe->setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;border:none;overflow:hidden;background:#000;');
-                    $slide->appendChild($iframe);
-
                     $orig_url = isset($media['originalUrl']) ? esc_url_raw($media['originalUrl']) : $media_url;
+                    $player_id = 'wonom-fb-player-' . sanitize_html_class($floor) . '-' . ($gallery_index + 1);
+                    $player = $explore_dom->createElement('div');
+                    $player->setAttribute('id', $player_id);
+                    $player->setAttribute('class', 'wonom-facebook-sdk-player fb-video');
+                    $player->setAttribute('data-href', $orig_url);
+                    $player->setAttribute('data-width', '267');
+                    $player->setAttribute('data-allowfullscreen', 'true');
+                    $player->setAttribute('data-autoplay', 'false');
+                    $player->setAttribute('data-show-text', 'false');
+                    $slide->setAttribute('data-fb-player-id', $player_id);
+                    $slide->appendChild($player);
+
                     if ($orig_url) {
                         $badge = $explore_dom->createElement('a');
                         $badge->setAttribute('class', 'wonom-fb-external-badge');
