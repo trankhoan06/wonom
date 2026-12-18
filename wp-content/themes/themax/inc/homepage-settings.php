@@ -1007,6 +1007,20 @@ function wonom_render_homepage_settings()
         );
     };
 
+    $blog_settings = function () use ($form) {
+        echo '<h2>Blog</h2>';
+        echo $form->row(
+            $form->text('home_blog_subtitle')->setLabel('Tiêu đề nhỏ')->setAttribute('placeholder', 'BLOG'),
+            $form->textarea('home_blog_title')->setLabel('Tiêu đề chính')->setAttribute('placeholder', "Tin tức & câu chuyện\ntừ WONOM")
+        );
+        echo $form->text('home_blog_popup_title')->setLabel('Tiêu đề popup chi tiết')->setAttribute('placeholder', 'BLOG WONOM');
+        echo $form->text('home_blog_count')->setLabel('Số bài hiển thị')->setAttribute('type', 'number')->setAttribute('min', 3)->setAttribute('max', 18)->setAttribute('placeholder', '9');
+        echo '<div style="margin:20px 0;padding:16px 20px;background:#f0f6fc;border-left:4px solid #2271b1;border-radius:4px;">';
+        echo '<p style="margin:0 0 12px;font-size:13px;color:#50575e;">Section hiển thị các bài viết mới nhất (ảnh đại diện, ngày đăng, tiêu đề, tóm tắt, chuyên mục đầu tiên). Bấm vào bài sẽ mở popup chi tiết kèm các bài viết liên quan (cùng chuyên mục). Section tự ẩn khi chưa có bài viết nào. Icon trang trí dùng chung với tab Sự kiện.</p>';
+        echo '<a href="' . esc_url(admin_url('edit.php')) . '" class="button button-primary">Đi đến Bài viết &rarr;</a>';
+        echo '</div>';
+    };
+
     $library_settings = function () use ($form) {
         echo '<h2>Không gian / Thư viện ảnh</h2>';
         echo $form->row(
@@ -1212,6 +1226,7 @@ function wonom_render_homepage_settings()
         ->addTab('Khám phá', $explore_settings)
         ->addTab('Tour', $tour_settings)
         ->addTab('Sự kiện', $event_settings)
+        ->addTab('Blog', $blog_settings)
         ->addTab('Thư viện', $library_settings)
         ->addTab('Liên hệ', $footer_settings)
         ->addTab('Chính sách', $policy_settings)

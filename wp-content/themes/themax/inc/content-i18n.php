@@ -58,6 +58,16 @@ function wonom_invalidate_translated_post_cache($post_id)
 }
 add_action('save_post_wonom_tour', 'wonom_invalidate_translated_post_cache');
 add_action('save_post_wonom_workshop', 'wonom_invalidate_translated_post_cache');
+
+/** Blog posts appear on the homepage, so refresh it when one changes state. */
+function wonom_invalidate_home_blog_cache($new_status, $old_status, $post)
+{
+    if ($post && 'post' === $post->post_type && ('publish' === $new_status || 'publish' === $old_status)) {
+        wonom_invalidate_translated_content_cache();
+    }
+}
+add_action('transition_post_status', 'wonom_invalidate_home_blog_cache', 10, 3);
+add_action('save_post_post', 'wonom_invalidate_translated_post_cache');
 add_action('save_post_wonom_event', 'wonom_invalidate_translated_post_cache');
 add_action('before_delete_post', static function ($post_id) {
     if (in_array(get_post_type($post_id), array('wonom_tour', 'wonom_workshop', 'wonom_event'), true)) {

@@ -1438,7 +1438,11 @@ $(document).ready(function () {
         },
     });
 
-    var swiper3 = new Swiper('.home_event_card', {
+    // Event and Blog share this card slider; scope the arrows to each section.
+    document.querySelectorAll('.home_event_card_super').forEach(function (cardSuper) {
+        var cardSlider = cardSuper.querySelector('.home_event_card');
+        if (!cardSlider) return;
+        new Swiper(cardSlider, {
         slidesPerView: 1.07,
         spaceBetween: parseRem(24),
         breakpoints: {
@@ -1452,9 +1456,10 @@ $(document).ready(function () {
             },
         },
         navigation: {
-            nextEl: '.home_event_card_item_button_next',
-            prevEl: '.home_event_card_item_button_prev',
+            nextEl: cardSuper.querySelector('.home_event_card_item_button_next'),
+            prevEl: cardSuper.querySelector('.home_event_card_item_button_prev'),
         },
+        });
     });
 
     var homeTourData = [];
@@ -2117,7 +2122,7 @@ $(document).ready(function () {
     }
 
     function renderEventPopupList(activeIndex, responseSuggestions) {
-        var $list = $('.popup_tour.event .popup_tour_sidebar_suggest').empty();
+        var $list = $('.popup_tour.event:not(.blog_popup) .popup_tour_sidebar_suggest').empty();
         var suggestions = Array.isArray(responseSuggestions)
             ? responseSuggestions
             : eventPopupData.map(function (item, index) {
@@ -2149,7 +2154,7 @@ $(document).ready(function () {
         var item = responseData && responseData.detail
             ? responseData.detail
             : (eventPopupData[index] || eventPopupData[0]);
-        var $popup = $('.popup_tour.event');
+        var $popup = $('.popup_tour.event:not(.blog_popup)');
         if (!item) return;
 
         $popup.find('.event_popup_sidebar_card_title').text(item.title);
@@ -2167,7 +2172,7 @@ $(document).ready(function () {
     }
 
     function loadHomeEventPopup(index) {
-        var $popup = $('.popup_tour.event');
+        var $popup = $('.popup_tour.event:not(.blog_popup)');
         return requestHomeDetail('event', index, $popup)
             .then(function (responseData) {
                 showEventPopupItem(responseData.index, responseData);
@@ -2180,25 +2185,155 @@ $(document).ready(function () {
 
     renderEventPopupList(0);
 
-    $('.home_event_card_item').click(function () {
+    $('#event .home_event_card_item').click(function () {
         var index = Number($(this).attr('data-event-index'));
-        openSlidingPopup($('.popup_tour.event'));
+        openSlidingPopup($('.popup_tour.event:not(.blog_popup)'));
         loadHomeEventPopup(index);
     });
 
-    $('.home_event_card_item').keydown(function (event) {
+    $('#event .home_event_card_item').keydown(function (event) {
         if ('Enter' !== event.key && ' ' !== event.key) return;
         event.preventDefault();
         $(this).trigger('click');
     });
 
-    $('.popup_tour.event').on('click', '[data-event-index]', function () {
+    $('.popup_tour.event:not(.blog_popup)').on('click', '[data-event-index]', function () {
         loadHomeEventPopup(Number($(this).attr('data-event-index')));
     });
 
-    $('.event .popup_tour_close').click(function () {
-        closeSlidingPopup($('.popup_tour.event'));
+    $('.popup_tour.event:not(.blog_popup) .popup_tour_close').click(function () {
+        closeSlidingPopup($('.popup_tour.event:not(.blog_popup)'));
     });
+    // ---- Blog detail popup (same layout as the event popup) ----
+    var $blogPopup = $('.popup_tour.blog_popup');
+    var blogCards = {};
+    var blogDetailCache = {};
+    var blogRequestId = 0;
+    var blogController = null;
+    var blogDataNode = document.getElementById('wonom-blog-data');
+    if (blogDataNode) {
+        try {
+            (JSON.parse(blogDataNode.textContent) || []).forEach(function (item) { blogCards[item.id] = item; });
+        } catch (error) {
+            blogCards = {};
+        }
+    }
+
+    function renderBlogRelated(items) {
+        var $list = $blogPopup.find('.popup_tour_sidebar_suggest').empty();
+        $blogPopup.find('.popup_tour_sidebar_title').toggle(items.length > 0);
+        items.forEach(function (item) {
+            if (!blogCards[item.id]) blogCards[item.id] = item;
+            var $button = $('<button>', { class: 'popup_tour_sidebar_suggest_item', type: 'button', 'data-blog-id': item.id });
+            $('<span>', { class: 'popup_tour_sidebar_suggest_item_img img_full' })
+                .append($('<img>', { src: item.image || '', alt: item.imageAlt || item.title || '', loading: 'lazy', decoding: 'async' }))
+                .appendTo($button);
+            $('<span>', { class: 'popup_tour_sidebar_suggest_item_title txt_bold txt_16 cl_dark_brown' })
+                .text(item.title || '')
+                .appendTo($button);
+            $list.append($button);
+        });
+    }
+
+    function fillBlogPopup(item, content) {
+        if (!item) return;
+        $blogPopup.find('.blog_popup_sidebar_title, .blog_popup_title').text(item.title || '');
+        $blogPopup.find('.blog_popup_date').text(item.date || '');
+        $blogPopup.find('.blog_popup_category').text(item.category || '');
+        $blogPopup.find('.blog_popup_category, .blog_popup_category_label').prop('hidden', !item.category);
+        $blogPopup.find('.blog_popup_summary').text(item.summary || '').prop('hidden', !item.summary);
+        var blogImage = $blogPopup.find('.blog_popup_img img').get(0);
+        setPopupImageSource(blogImage, item.popupImage || item.image || '');
+        if (blogImage) blogImage.alt = item.imageAlt || item.title || '';
+        $blogPopup.find('.blog_popup_content').html(content);
+    }
+
+    function blogFallbackContent(item) {
+        var $wrap = $('<div>');
+        if (item.excerpt) $('<p>').text(item.excerpt).appendTo($wrap);
+        if (item.url) $('<p>').append($('<a>', { href: item.url, text: 'Đọc toàn bộ bài viết →' })).appendTo($wrap);
+        return $wrap.html();
+    }
+
+    function openBlogDetail(id) {
+        id = Number(id);
+        var card = blogCards[id];
+        var cached = blogDetailCache[id];
+        var config = window.wonomHome || {};
+
+        if (cached) {
+            fillBlogPopup(cached.detail, cached.detail.content || '');
+            renderBlogRelated(cached.related || []);
+        } else {
+            fillBlogPopup(card, '');
+            renderBlogRelated([]);
+        }
+        $blogPopup.find('.popup_tour_content').scrollTop(0);
+        if (cached) return;
+
+        if (!config.ajaxUrl || !config.detailNonce || !window.fetch) {
+            fillBlogPopup(card, card ? blogFallbackContent(card) : '');
+            return;
+        }
+
+        blogRequestId += 1;
+        var requestId = blogRequestId;
+        if (blogController) blogController.abort();
+        blogController = window.AbortController ? new AbortController() : null;
+        $blogPopup.addClass('is-detail-loading').attr('aria-busy', 'true');
+
+        var body = new URLSearchParams();
+        body.set('action', 'wonom_get_home_blog');
+        body.set('nonce', config.detailNonce);
+        body.set('lang', config.language || 'vi');
+        body.set('post_id', String(id));
+
+        fetch(config.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: body.toString(),
+            signal: blogController ? blogController.signal : undefined
+        }).then(function (response) {
+            if (!response.ok) throw new Error('Blog request failed.');
+            return response.json();
+        }).then(function (response) {
+            if (!response || !response.success || !response.data || !response.data.detail) {
+                throw new Error('Invalid blog response.');
+            }
+            if (requestId !== blogRequestId) return;
+            blogDetailCache[id] = response.data;
+            blogCards[id] = blogCards[id] || response.data.detail;
+            fillBlogPopup(response.data.detail, response.data.detail.content || '');
+            renderBlogRelated(response.data.related || []);
+        }).catch(function (error) {
+            if ((error && 'AbortError' === error.name) || requestId !== blogRequestId) return;
+            if (card) fillBlogPopup(card, blogFallbackContent(card));
+        }).finally(function () {
+            if (requestId === blogRequestId) $blogPopup.removeClass('is-detail-loading').removeAttr('aria-busy');
+        });
+    }
+
+    if ($blogPopup.length) {
+        $('#blog').on('click', '.home_event_card_item[data-blog-id]', function (event) {
+            // Ctrl/Cmd/middle click still opens the post in a new tab.
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) return;
+            event.preventDefault();
+            openSlidingPopup($blogPopup);
+            openBlogDetail($(this).attr('data-blog-id'));
+        });
+
+        $blogPopup.on('click', '[data-blog-id]', function () {
+            openBlogDetail($(this).attr('data-blog-id'));
+        });
+
+        $blogPopup.find('.popup_tour_close').on('click keydown', function (event) {
+            if ('keydown' === event.type && 'Enter' !== event.key && ' ' !== event.key) return;
+            event.preventDefault();
+            closeSlidingPopup($blogPopup);
+        });
+    }
+
     $('.footer_bot_right_txt, .footer_bot_right').on('click keydown', function (event) {
         if ('keydown' === event.type && 'Enter' !== event.key && ' ' !== event.key) return;
         event.preventDefault();

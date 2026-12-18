@@ -8728,3 +8728,57 @@ html.wonom-page-loaded [data-wonom-popup-image][data-wonom-image-ready="true"] {
         display: none;
     }
 }
+
+/* Blog detail popup: rich post content inside the event-style popup */
+.blog_popup [hidden] {
+    display: none !important;
+}
+
+.blog_popup .blog_popup_content img,
+.blog_popup .blog_popup_content video,
+.blog_popup .blog_popup_content iframe {
+    max-width: 100%;
+    height: auto;
+    border-radius: .8rem;
+}
+
+.blog_popup .blog_popup_content iframe {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+}
+
+.blog_popup .blog_popup_content p,
+.blog_popup .blog_popup_content ul,
+.blog_popup .blog_popup_content ol,
+.blog_popup .blog_popup_content figure {
+    margin: 0 0 1.2em;
+}
+
+.blog_popup .blog_popup_content h2,
+.blog_popup .blog_popup_content h3,
+.blog_popup .blog_popup_content h4 {
+    margin: 1.4em 0 .6em;
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.blog_popup .blog_popup_content ul,
+.blog_popup .blog_popup_content ol {
+    padding-left: 1.4em;
+}
+
+.blog_popup .blog_popup_content a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.blog_popup .blog_popup_content figcaption {
+    font-size: .85em;
+    opacity: .7;
+    margin-top: .4em;
+}
+
+.blog_popup.is-detail-loading .blog_popup_content:empty::before {
+    content: "Đang tải nội dung…";
+    opacity: .6;
+}

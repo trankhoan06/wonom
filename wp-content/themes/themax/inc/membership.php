@@ -472,10 +472,11 @@ function wonom_member_apply_update($post_id, $input)
         array_unshift($log, array(
             'time' => current_time('mysql'),
             'user' => $user && $user->exists() ? $user->display_name : '',
+            'type' => 'adjust',
             'from' => $old_points,
             'to' => $points,
         ));
-        update_post_meta($post_id, '_wonom_points_log', array_slice($log, 0, 30));
+        update_post_meta($post_id, '_wonom_points_log', array_slice($log, 0, 100));
     }
 
     update_post_meta($post_id, '_wonom_name', $name);
@@ -497,6 +498,107 @@ function wonom_member_apply_update($post_id, $input)
         add_action('save_post_wonom_member', 'wonom_member_save', 10, 2);
     }
     return true;
+}
+
+/**
+ * Loyalty rates: every WONOM_POINTS_EARN_VND of a bill earns 1 point and
+ * each point is worth WONOM_POINTS_REDEEM_VND off a later bill.
+ */
+function wonom_points_rates()
+{
+    return apply_filters('wonom_points_rates', array(
+        'earn_vnd' => 1000,  // 1.000đ hóa đơn = 1 điểm
+        'redeem_vnd' => 250, // 1 điểm = giảm 250đ
+    ));
+}
+
+function wonom_points_from_bill($amount)
+{
+    $rates = wonom_points_rates();
+    return (int) floor(max(0, (int) $amount) / max(1, (int) $rates['earn_vnd']));
+}
+
+function wonom_points_discount($points)
+{
+    $rates = wonom_points_rates();
+    return max(0, (int) $points) * (int) $rates['redeem_vnd'];
+}
+
+function wonom_format_vnd($amount)
+{
+    return number_format((int) $amount, 0, ',', '.') . 'đ';
+}
+
+/** Parses "800000", "800.000", "800,000đ" or "800k" into whole VND. */
+function wonom_parse_vnd($value)
+{
+    $value = strtolower(trim((string) $value));
+    $thousands = (bool) preg_match('/k\s*$/', $value);
+    $digits = preg_replace('/\D/', '', $value);
+    if ('' === $digits || strlen($digits) > 12) return 0;
+    return (int) $digits * ($thousands ? 1000 : 1);
+}
+
+/**
+ * Earn points from a bill or spend points for a discount.
+ *
+ * @param int    $post_id Member post ID.
+ * @param string $type    'earn' or 'redeem'.
+ * @param int    $value   Bill amount in VND for 'earn', points to spend for 'redeem'.
+ * @param string $note    Optional note (bill number, table…).
+ * @return array|WP_Error Log entry on success.
+ */
+function wonom_member_points_transaction($post_id, $type, $value, $note = '')
+{
+    $post = get_post($post_id);
+    if (!$post || 'wonom_member' !== $post->post_type) {
+        return new WP_Error('not_found', 'Không tìm thấy thành viên.');
+    }
+    if ('active' !== (get_post_meta($post_id, '_wonom_member_status', true) ?: 'active')) {
+        return new WP_Error('inactive', 'Thành viên đang bị tạm khóa, không thể tích hoặc dùng điểm.');
+    }
+
+    $current = (int) get_post_meta($post_id, '_wonom_points', true);
+    $value = max(0, (int) $value);
+    $entry = array(
+        'time' => current_time('mysql'),
+        'user' => '',
+        'type' => $type,
+        'from' => $current,
+        'note' => function_exists('mb_substr') ? mb_substr(sanitize_text_field($note), 0, 80) : substr(sanitize_text_field($note), 0, 80),
+    );
+
+    if ('earn' === $type) {
+        $points = wonom_points_from_bill($value);
+        if ($points < 1) {
+            $rates = wonom_points_rates();
+            return new WP_Error('too_small', 'Hóa đơn phải từ ' . wonom_format_vnd($rates['earn_vnd']) . ' trở lên mới được tích điểm.');
+        }
+        $entry['bill'] = $value;
+        $entry['to'] = $current + $points;
+    } elseif ('redeem' === $type) {
+        if ($value < 1) {
+            return new WP_Error('invalid', 'Vui lòng nhập số điểm muốn dùng.');
+        }
+        if ($value > $current) {
+            return new WP_Error('insufficient', 'Không đủ điểm: thành viên chỉ còn ' . number_format_i18n($current) . ' điểm.');
+        }
+        $entry['discount'] = wonom_points_discount($value);
+        $entry['to'] = $current - $value;
+    } else {
+        return new WP_Error('invalid', 'Loại giao dịch không hợp lệ.');
+    }
+
+    $user = wp_get_current_user();
+    $entry['user'] = $user && $user->exists() ? $user->display_name : '';
+
+    $log = get_post_meta($post_id, '_wonom_points_log', true);
+    $log = is_array($log) ? $log : array();
+    array_unshift($log, $entry);
+    update_post_meta($post_id, '_wonom_points_log', array_slice($log, 0, 100));
+    update_post_meta($post_id, '_wonom_points', $entry['to']);
+
+    return $entry;
 }
 
 function wonom_member_save($post_id, $post)
