@@ -1914,7 +1914,7 @@ h2 {
 
 .home_experience_list_card {
     grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     row-gap: min(2.4rem, 2.6vh);
     height: 100%;
 }
@@ -4492,7 +4492,7 @@ h2 {
     }
 
     .home_space_right_card .home_space_right_card_item.is-portrait .home_space_right_card_item_img {
-        aspect-ratio: 3 / 4;
+        aspect-ratio: 1;
     }
 }
 
@@ -6581,7 +6581,7 @@ h2 {
 }
 
 .popup_tour_seeall_list_item:nth-child(even) .popup_tour_seeall_list_item_img_block {
-    padding-top: 133.44%;
+    padding-top: 100%;
 }
 
 .popup_tour_seeall_list_item:nth-child(even) .popup_tour_seeall_list_item_img:nth-child(even) .popup_tour_seeall_list_item_img_block {

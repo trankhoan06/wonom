@@ -534,6 +534,11 @@ function wonom_zalo_send_group_message($message, $allow_token_retry = true)
         $message = is_array($body) && !empty($body['message'])
             ? $body['message']
             : 'Zalo OA không chấp nhận yêu cầu gửi tin.';
+        $error_code = is_array($body) && isset($body['error']) ? (int) $body['error'] : 0;
+        if ($error_code) {
+            $message .= ' (mã lỗi ' . $error_code . ')';
+        }
+        error_log('[WONOM Zalo] group/message failed. HTTP ' . $http_code . ' | group_id=' . $config['group_id'] . ' | response: ' . wp_remote_retrieve_body($response));
         return new WP_Error('zalo_send_failed', sanitize_text_field((string) $message), array(
             'http_code' => $http_code,
             'response' => $body,

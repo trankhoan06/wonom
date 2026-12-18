@@ -350,6 +350,7 @@ function wonom_member_render_meta_box($post)
     $number = (string) get_post_meta($post->ID, '_wonom_member_number', true);
     $status = (string) get_post_meta($post->ID, '_wonom_member_status', true) ?: 'active';
     $verified_at = (string) get_post_meta($post->ID, '_wonom_verified_at', true);
+    $points = (int) get_post_meta($post->ID, '_wonom_points', true);
     wp_nonce_field('wonom_save_member', 'wonom_member_nonce');
     ?>
     <table class="form-table" role="presentation">
@@ -368,9 +369,18 @@ function wonom_member_render_meta_box($post)
         <tr>
             <th scope="row"><label for="wonom_member_number">Mã thành viên</label></th>
             <td>
-                <input class="regular-text" id="wonom_member_number" name="wonom_member_number" type="text" maxlength="30" value="<?php echo esc_attr($number); ?>" placeholder="Tự động tạo khi lưu">
-                <p class="description">Có thể nhập mã riêng hoặc để trống để hệ thống tạo dạng WN-000123.</p>
+                <?php if ('' !== $number) : ?>
+                    <input class="regular-text" id="wonom_member_number" type="text" value="<?php echo esc_attr($number); ?>" readonly disabled>
+                    <p class="description">Mã thành viên đã được cấp thẻ và không thể thay đổi.</p>
+                <?php else : ?>
+                    <input class="regular-text" id="wonom_member_number" name="wonom_member_number" type="text" maxlength="30" value="" placeholder="Tự động tạo khi lưu">
+                    <p class="description">Có thể nhập mã riêng hoặc để trống để hệ thống tạo dạng WN-000123. Sau khi lưu, mã sẽ không thể sửa.</p>
+                <?php endif; ?>
             </td>
+        </tr>
+        <tr>
+            <th scope="row"><label for="wonom_member_points">Điểm</label></th>
+            <td><input class="small-text" id="wonom_member_points" name="wonom_member_points" type="number" min="0" step="1" value="<?php echo esc_attr((string) $points); ?>"></td>
         </tr>
         <tr>
             <th scope="row"><label for="wonom_member_status">Trạng thái</label></th>
@@ -416,6 +426,79 @@ function wonom_member_set_notice($message, $type = 'error')
     ), MINUTE_IN_SECONDS);
 }
 
+/**
+ * Validate and store member fields. Shared by the wp-admin edit screen and
+ * the standalone member desk. The member number is locked once it exists.
+ *
+ * @param int   $post_id
+ * @param array $input name, phone, email, number, status, points (raw, unslashed)
+ * @return true|WP_Error
+ */
+function wonom_member_apply_update($post_id, $input)
+{
+    $post = get_post($post_id);
+    if (!$post || 'wonom_member' !== $post->post_type) {
+        return new WP_Error('not_found', 'Không tìm thấy thành viên.');
+    }
+
+    $name = isset($input['name']) ? sanitize_text_field($input['name']) : '';
+    $phone = isset($input['phone']) ? wonom_submission_phone_rate_key($input['phone']) : '';
+    $email = isset($input['email']) ? strtolower(sanitize_email($input['email'])) : '';
+    $number = (string) get_post_meta($post_id, '_wonom_member_number', true);
+    if ('' === $number && isset($input['number'])) {
+        $number = strtoupper(sanitize_text_field($input['number']));
+    }
+    $points = isset($input['points']) && '' !== (string) $input['points']
+        ? max(0, (int) $input['points'])
+        : (int) get_post_meta($post_id, '_wonom_points', true);
+    $status = isset($input['status']) ? sanitize_key($input['status']) : 'active';
+    $name_length = function_exists('mb_strlen') ? mb_strlen($name) : strlen($name);
+
+    if ($name_length < 2 || $name_length > 80 || !wonom_submission_valid_phone($phone) || !is_email($email)) {
+        return new WP_Error('invalid', 'Không thể lưu: vui lòng kiểm tra lại họ tên, số điện thoại và email.');
+    }
+    if (!in_array($status, array('active', 'inactive'), true)) $status = 'active';
+    if (!$number) $number = 'WN-' . str_pad((string) $post_id, 6, '0', STR_PAD_LEFT);
+
+    if (wonom_member_duplicate_id($post_id, $email, $phone, $number)) {
+        return new WP_Error('duplicate', 'Không thể lưu: email, số điện thoại hoặc mã thành viên đã được sử dụng.');
+    }
+
+    $old_points = (int) get_post_meta($post_id, '_wonom_points', true);
+    if ($old_points !== $points) {
+        $log = get_post_meta($post_id, '_wonom_points_log', true);
+        $log = is_array($log) ? $log : array();
+        $user = wp_get_current_user();
+        array_unshift($log, array(
+            'time' => current_time('mysql'),
+            'user' => $user && $user->exists() ? $user->display_name : '',
+            'from' => $old_points,
+            'to' => $points,
+        ));
+        update_post_meta($post_id, '_wonom_points_log', array_slice($log, 0, 30));
+    }
+
+    update_post_meta($post_id, '_wonom_name', $name);
+    update_post_meta($post_id, '_wonom_phone', $phone);
+    update_post_meta($post_id, '_wonom_email', $email);
+    update_post_meta($post_id, '_wonom_member_number', $number);
+    update_post_meta($post_id, '_wonom_member_status', $status);
+    update_post_meta($post_id, '_wonom_points', $points);
+    update_post_meta($post_id, '_wonom_form_type', 'membership');
+    update_post_meta($post_id, '_wonom_form_title', 'ĐĂNG KÝ THÀNH VIÊN');
+    update_post_meta($post_id, '_wonom_status', 'completed');
+    if (!get_post_meta($post_id, '_wonom_verified_at', true)) {
+        update_post_meta($post_id, '_wonom_verified_at', current_time('mysql'));
+    }
+
+    if ($post->post_title !== $name) {
+        remove_action('save_post_wonom_member', 'wonom_member_save', 10);
+        wp_update_post(array('ID' => $post_id, 'post_title' => $name));
+        add_action('save_post_wonom_member', 'wonom_member_save', 10, 2);
+    }
+    return true;
+}
+
 function wonom_member_save($post_id, $post)
 {
     if (
@@ -428,41 +511,14 @@ function wonom_member_save($post_id, $post)
         return;
     }
 
-    $name = isset($_POST['wonom_member_name']) ? sanitize_text_field(wp_unslash($_POST['wonom_member_name'])) : '';
-    $phone = isset($_POST['wonom_member_phone']) ? wonom_submission_phone_rate_key(wp_unslash($_POST['wonom_member_phone'])) : '';
-    $email = isset($_POST['wonom_member_email']) ? strtolower(sanitize_email(wp_unslash($_POST['wonom_member_email']))) : '';
-    $number = isset($_POST['wonom_member_number']) ? strtoupper(sanitize_text_field(wp_unslash($_POST['wonom_member_number']))) : '';
-    $status = isset($_POST['wonom_member_status']) ? sanitize_key(wp_unslash($_POST['wonom_member_status'])) : 'active';
-    $name_length = function_exists('mb_strlen') ? mb_strlen($name) : strlen($name);
-
-    if ($name_length < 2 || $name_length > 80 || !wonom_submission_valid_phone($phone) || !is_email($email)) {
-        wonom_member_set_notice('Không thể lưu: vui lòng kiểm tra lại họ tên, số điện thoại và email.');
+    $input = array();
+    foreach (array('name', 'phone', 'email', 'number', 'status', 'points') as $field) {
+        if (isset($_POST['wonom_member_' . $field])) $input[$field] = wp_unslash($_POST['wonom_member_' . $field]);
+    }
+    $result = wonom_member_apply_update($post_id, $input);
+    if (is_wp_error($result)) {
+        wonom_member_set_notice($result->get_error_message());
         return;
-    }
-    if (!in_array($status, array('active', 'inactive'), true)) $status = 'active';
-    if (!$number) $number = 'WN-' . str_pad((string) $post_id, 6, '0', STR_PAD_LEFT);
-
-    if (wonom_member_duplicate_id($post_id, $email, $phone, $number)) {
-        wonom_member_set_notice('Không thể lưu: email, số điện thoại hoặc mã thành viên đã được sử dụng.');
-        return;
-    }
-
-    update_post_meta($post_id, '_wonom_name', $name);
-    update_post_meta($post_id, '_wonom_phone', $phone);
-    update_post_meta($post_id, '_wonom_email', $email);
-    update_post_meta($post_id, '_wonom_member_number', $number);
-    update_post_meta($post_id, '_wonom_member_status', $status);
-    update_post_meta($post_id, '_wonom_form_type', 'membership');
-    update_post_meta($post_id, '_wonom_form_title', 'ĐĂNG KÝ THÀNH VIÊN');
-    update_post_meta($post_id, '_wonom_status', 'completed');
-    if (!get_post_meta($post_id, '_wonom_verified_at', true)) {
-        update_post_meta($post_id, '_wonom_verified_at', current_time('mysql'));
-    }
-
-    if ($post->post_title !== $name) {
-        remove_action('save_post_wonom_member', 'wonom_member_save', 10);
-        wp_update_post(array('ID' => $post_id, 'post_title' => $name));
-        add_action('save_post_wonom_member', 'wonom_member_save', 10, 2);
     }
     wonom_member_set_notice('Đã lưu thông tin thành viên.', 'success');
 }
@@ -488,6 +544,7 @@ function wonom_member_columns($columns)
         'wonom_member_number' => 'Mã thành viên',
         'wonom_member_email' => 'Email',
         'wonom_member_phone' => 'Số điện thoại',
+        'wonom_member_points' => 'Điểm',
         'wonom_member_status' => 'Trạng thái',
         'date' => 'Ngày tạo',
     );
@@ -499,6 +556,7 @@ function wonom_member_column($column, $post_id)
     if ('wonom_member_number' === $column) echo '<strong>' . esc_html(get_post_meta($post_id, '_wonom_member_number', true)) . '</strong>';
     if ('wonom_member_email' === $column) echo esc_html(get_post_meta($post_id, '_wonom_email', true));
     if ('wonom_member_phone' === $column) echo esc_html(get_post_meta($post_id, '_wonom_phone', true));
+    if ('wonom_member_points' === $column) echo esc_html(number_format_i18n((int) get_post_meta($post_id, '_wonom_points', true)));
     if ('wonom_member_status' === $column) {
         $active = 'active' === get_post_meta($post_id, '_wonom_member_status', true);
         echo '<span class="wonom-member-status ' . ($active ? 'is-active' : 'is-inactive') . '">'
@@ -510,9 +568,9 @@ add_action('manage_wonom_member_posts_custom_column', 'wonom_member_column', 10,
 function wonom_member_admin_search($search, $query)
 {
     global $wpdb;
+    $is_admin_list = is_admin() && $query->is_main_query();
     if (
-        !is_admin()
-        || !$query->is_main_query()
+        !($is_admin_list || $query->get('wonom_member_search'))
         || 'wonom_member' !== $query->get('post_type')
         || !$query->get('s')
     ) {
